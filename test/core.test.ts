@@ -1,5 +1,5 @@
-import * as ARCCUBE from '../src/arcanumcube';
-import { getCubePermutationGroup, type Twist } from '../src/arcanumcube';
+import * as ARCCUBE from '../src/core';
+import { getCubePermutationGroup, type Twist } from '../src/core';
 
 const INITIAL_STICKER_COLORS: ARCCUBE.StickerColor[] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3,
@@ -342,7 +342,7 @@ function isSameArrays(arr1: number[], arr2: number[]): boolean {
     return !arr1.some((v, i) => v !== arr2[i]);
 }
 
-describe('Test for ArcanumCube class', () => {
+describe('Test for core.ts', () => {
     test('Test: reset()', () => {
         const rc = new ARCCUBE.ArcanumCube();
         rc.init();
