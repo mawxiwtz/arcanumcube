@@ -1,19 +1,21 @@
 {
   "compilerOptions": {
-    "target": "esnext",
+    "target": "es2020",
+    "useDefineForClassFields": true,
     "module": "esnext",
-    "rootDir": "./src",
-    "allowJs": true,
-    "checkJs": true,
-    "isolatedModules": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "sourceMap": true,
+    "moduleResolution": "bundler",
+    "lib": ["DOM", "DOM.Iterable", "ES2020"],
     "strict": true,
-    "outDir": "./dist",
-    "noImplicitOverride": true,
+    "skipLibCheck": false,
+    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "bundler"
+    "noEmit": true,
+    "types": ["vite/client", "jest"],
+    "baseUrl": ".",
+    "paths": {
+      "@arcanumcube": ["src/index.ts"],
+      "@arcanumcube/*": ["src/*"]
+    }
   },
-  "include": ["./src/**/*.ts"]
+  "include": ["src", "demo", "tests", "vite.config.ts"]
 }
