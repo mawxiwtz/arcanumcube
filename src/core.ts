@@ -229,6 +229,7 @@ export function getCubeFromStickerIndex(
 
     if (face === FACE.U) {
         x = px;
+        y = SIDE_MAX;
         z = py;
     } else if (face === FACE.D) {
         x = px;
@@ -236,10 +237,12 @@ export function getCubeFromStickerIndex(
     } else if (face === FACE.F) {
         x = px;
         y = SIDE_MAX - py;
+        z = SIDE_MAX;
     } else if (face === FACE.B) {
         x = SIDE_MAX - px;
         y = SIDE_MAX - py;
     } else if (face === FACE.R) {
+        x = SIDE_MAX;
         z = SIDE_MAX - px;
         y = SIDE_MAX - py;
     } else if (face === FACE.L) {

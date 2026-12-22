@@ -1,3 +1,5 @@
+import { deepStrictEqual, strictEqual } from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import * as ARCCUBE from '../src/core';
 import { getCubePermutationGroup, type Twist } from '../src/core';
 
@@ -336,18 +338,36 @@ const StickerPermutationGroupMap: Record<Twist | string, number[][]> = {
     ],
 };
 
-function isSameArrays(arr1: number[], arr2: number[]): boolean {
-    if (arr1.length !== arr2.length) return false;
-
-    return !arr1.some((v, i) => v !== arr2[i]);
-}
-
 describe('Test for core.ts', () => {
+    const faceLayers = [
+        { name: 'U', face: ARCCUBE.FACE.U, axis: 1, layer: ARCCUBE.SIDE_MAX },
+        { name: 'F', face: ARCCUBE.FACE.F, axis: 2, layer: ARCCUBE.SIDE_MAX },
+        { name: 'R', face: ARCCUBE.FACE.R, axis: 0, layer: ARCCUBE.SIDE_MAX },
+        { name: 'D', face: ARCCUBE.FACE.D, axis: 1, layer: ARCCUBE.SIDE_MIN },
+        { name: 'B', face: ARCCUBE.FACE.B, axis: 2, layer: ARCCUBE.SIDE_MIN },
+        { name: 'L', face: ARCCUBE.FACE.L, axis: 0, layer: ARCCUBE.SIDE_MIN },
+    ] as const;
+    const stickersPerFace = ARCCUBE.CUBE_SIZE ** 2;
+    const stickerLayers = faceLayers.flatMap((faceLayer) =>
+        Array.from({ length: stickersPerFace }, (_, offset) => ({
+            ...faceLayer,
+            index: faceLayer.face * stickersPerFace + offset,
+        })),
+    );
+
+    for (const { index, name, face, axis, layer } of stickerLayers) {
+        test(`getCubeFromStickerIndex(${index}) returns a piece on face ${name}`, () => {
+            const coordinates = ARCCUBE.getCubeFromStickerIndex(index);
+            strictEqual(coordinates[3], face);
+            strictEqual(coordinates[axis], layer);
+        });
+    }
+
     test('Test: reset()', () => {
         const rc = new ARCCUBE.ArcanumCube();
         rc.init();
         rc.reset();
-        expect(isSameArrays(rc.getStickerColors(), INITIAL_STICKER_COLORS)).toBe(true);
+        deepStrictEqual(rc.getStickerColors(), INITIAL_STICKER_COLORS);
     });
 
     TwistingList.forEach((i) => {
@@ -355,7 +375,7 @@ describe('Test for core.ts', () => {
             const rc = new ARCCUBE.ArcanumCube();
             rc.init();
             rc.twist(i.twist);
-            expect(rc.getStickerColors().join('')).toBe(i.result.join(''));
+            deepStrictEqual(rc.getStickerColors(), i.result);
         });
     });
 
@@ -363,7 +383,7 @@ describe('Test for core.ts', () => {
         test(`Test: getNextStickerColors() - ${i.twist}`, () => {
             const initial = INITIAL_STICKER_COLORS;
             const next = ARCCUBE.getNextStickerColors(initial, i.twist);
-            expect(next.join('')).toBe(i.result.join(''));
+            deepStrictEqual(next, i.result);
         });
     });
 
@@ -372,7 +392,7 @@ describe('Test for core.ts', () => {
             const initial = INITIAL_STICKER_COLORS;
             const next = ARCCUBE.getNextStickerColors(initial, i.twist);
             const tfArray = ARCCUBE.getArrayForTensor(next);
-            expect(tfArray.join('')).toBe(i.tensor);
+            strictEqual(tfArray.join(''), i.tensor);
         });
     });
 
@@ -410,7 +430,8 @@ describe('Test for core.ts', () => {
             'D',
             'D',
         ]);
-        expect(rc.getStickerColors().join('')).toBe(
+        strictEqual(
+            rc.getStickerColors().join(''),
             '040255010424444414505031535303225313121514131202305232',
         );
     });
@@ -420,8 +441,8 @@ describe('Test for core.ts', () => {
         const [bef, aft] = [m.stickers.before, m.stickers.after];
         test(`Test: getCubePermutationGroup() - ${i.twist}`, () => {
             const data = StickerPermutationGroupMap[i.twist];
-            expect(isSameArrays(bef.sort(), data[0].sort())).toBe(true);
-            expect(isSameArrays(aft.sort(), data[1].sort())).toBe(true);
+            deepStrictEqual([...bef].sort(), [...data[0]].sort());
+            deepStrictEqual([...aft].sort(), [...data[1]].sort());
         });
     });
 
@@ -442,7 +463,7 @@ describe('Test for core.ts', () => {
         test(`Test: getNextStickers() - ${i.twist}`, () => {
             const initial = INITIAL_STICKER_COLORS;
             const next = getNextStickers(initial, i.twist);
-            expect(next.join('')).toBe(i.result.join(''));
+            deepStrictEqual(next, i.result);
         });
     });
 });

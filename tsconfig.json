@@ -4,7 +4,7 @@
     "useDefineForClassFields": true,
     "module": "esnext",
     "moduleResolution": "bundler",
-    "lib": ["DOM", "DOM.Iterable", "ES2020", "WebWorker"],
+    "lib": ["DOM", "DOM.Iterable", "ES2020"],
     "strict": true,
     "skipLibCheck": false,
     "esModuleInterop": true,
@@ -13,12 +13,11 @@
     "checkJs": true,
     "noImplicitOverride": true,
     "noEmit": true,
-    "types": ["vite/client", "jest"],
-    "baseUrl": ".",
+    "types": ["vite/client", "node"],
     "paths": {
-      "@arcanumcube": ["src/index.ts"],
-      "@arcanumcube/*": ["src/*"]
+      "@arcanumcube": ["./src/index.ts"],
+      "@arcanumcube/*": ["./src/*"]
     }
   },
-  "include": ["src", "demo", "tests", "vite.config.ts"]
+  "include": ["src", "demo", "test", "vite.config.ts"]
 }
