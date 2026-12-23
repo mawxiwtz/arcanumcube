@@ -1,0 +1,101 @@
+import { BufferGeometry, Float32BufferAttribute, Color, Vector3, Mesh, type Material } from 'three';
+
+export type V = [number, number, number];
+export const tau = Math.PI * 2;
+export function random(seed: number) {
+    let n = seed >>> 0;
+    return () => {
+        n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+        return n / 4294967296;
+    };
+}
+export const clamp = (n: number) => Math.max(0, Math.min(1, n));
+// Batch flat facets into one geometry per moving part or tile.
+export class Shapes {
+    readonly #color = new Color();
+    readonly xyz: number[] = [];
+    readonly rgb: number[] = [];
+    tri(a: V, b: V, c: V, tint: number, shade = 1) {
+        this.xyz.push(...a, ...b, ...c);
+        const color = this.#color.setHex(tint).multiplyScalar(shade);
+        for (let i = 0; i < 3; i++) this.rgb.push(color.r, color.g, color.b);
+    }
+    quad(a: V, b: V, c: V, d: V, tint: number, shade = 1) {
+        this.tri(a, b, c, tint, shade);
+        this.tri(a, c, d, tint, shade);
+    }
+    // A frustum with an arbitrary axis, also used for tapered branches and limbs.
+    rod(a: V, b: V, r: number, end: number, tint: number, sides = 6) {
+        const w = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+        const u = new Vector3()
+            .crossVectors(w, Math.abs(w.z) < 0.95 ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0))
+            .normalize();
+        const v = w.clone().cross(u);
+        function point(o: V, radius: number, i: number): V {
+            const angle = (tau * i) / sides;
+            const x = Math.cos(angle) * radius,
+                y = Math.sin(angle) * radius;
+            return [o[0] + u.x * x + v.x * y, o[1] + u.y * x + v.y * y, o[2] + u.z * x + v.z * y];
+        }
+        for (let i = 0; i < sides; i++) {
+            const p = point(a, r, i),
+                q = point(a, r, i + 1),
+                s = point(b, end, i),
+                t = point(b, end, i + 1);
+            if (r) {
+                this.tri(p, q, t, tint);
+                this.tri(a, q, p, tint);
+            }
+            if (end) {
+                this.tri(p, t, s, tint);
+                this.tri(b, s, t, tint);
+            }
+        }
+    }
+    box(x: number, y: number, z: number, dx: number, dy: number, dz: number, tint: number) {
+        const a = x - dx / 2,
+            b = x + dx / 2,
+            c = y - dy / 2,
+            d = y + dy / 2,
+            e = z - dz / 2,
+            f = z + dz / 2;
+        const bot: V[] = [
+            [a, c, e],
+            [b, c, e],
+            [b, d, e],
+            [a, d, e],
+        ];
+        const top: V[] = bot.map(([i, j]) => [i, j, f]);
+        this.quad(top[0], top[1], top[2], top[3], tint);
+        this.quad(bot[3], bot[2], bot[1], bot[0], tint);
+        for (let i = 0; i < 4; i++) {
+            const j = (i + 1) % 4;
+            this.quad(bot[i], bot[j], top[j], top[i], tint);
+        }
+    }
+    oval(x: number, y: number, z: number, rx: number, ry: number, rz: number, tint: number, n = 6) {
+        const point = (i: number, j: number): V => {
+            const a = (i * tau) / n + j * 0.25,
+                b = (j / 3 - 0.5) * Math.PI;
+            return [x + rx * Math.cos(a) * Math.cos(b), y + ry * Math.sin(a) * Math.cos(b), z + rz * Math.sin(b)];
+        };
+        for (let j = 0; j < 3; j++)
+            for (let i = 0; i < n; i++) {
+                const a = point(i, j),
+                    b = point(i + 1, j),
+                    c = point(i + 1, j + 1),
+                    d = point(i, j + 1);
+                if (j > 0) this.tri(a, b, c, tint);
+                if (j < 2) this.tri(a, c, d, tint);
+            }
+    }
+    mesh(material: Material, name: string) {
+        const g = new BufferGeometry();
+        g.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
+        g.setAttribute('color', new Float32BufferAttribute(this.rgb, 3));
+        g.computeVertexNormals();
+        const mesh = new Mesh(g, material);
+        mesh.name = name;
+        return mesh;
+    }
+}

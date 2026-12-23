@@ -1,9 +1,9 @@
-/node_modules
-/dist
+node_modules/
+dist/
+#packages/*/LICENSE
 .DS_Store
 .env
 .env.*
 !.env.example
 .vscode
 *.log
-

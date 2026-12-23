@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">白・緑・赤の3×3キューブ</title>
+  <rect width="256" height="256" fill="transparent"/>
+  <path fill="#fff" d="M128 18 235 62 128 114 21 62Z"/>
+  <path fill="#258f58" d="M21 62 128 114 128 238 30 177Z"/>
+  <path fill="#b53640" d="M128 114 235 62 226 177 128 238Z"/>
+  <g fill="none" stroke="#000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 18 235 62 226 177 128 238 30 177 21 62Z"/>
+    <path d="M21 62 128 114 235 62 M128 114V238"/>
+    <path d="M55.4 47.8 164.7 96.2 M91 33.2 200.6 78.7
+             M165 33.2 55.4 78.7 M200.6 47.8 91.3 96.2"/>
+    <path d="M55.4 78.7 61.4 196.5 M91.3 96.2 94.3 217
+             M24.2 102.4 128 157.8 231.8 102.4
+             M27.2 140.7 128 199 228.8 140.7"/>
+    <path d="M164.7 96.2 161.7 217 M200.6 78.7 194.6 196.5"/>
+  </g>
+</svg>

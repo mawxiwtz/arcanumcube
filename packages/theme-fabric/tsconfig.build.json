@@ -1,0 +1,8 @@
+{
+  "extends": "../arcanumcube/tsconfig.build.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist/types"
+  },
+  "include": ["src"]
+}

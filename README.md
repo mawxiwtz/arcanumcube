@@ -1,77 +1,57 @@
 # Arcanum Cube
 
-Arcanum Cube Arcanum Cube is a WebGL cube puzzle module written in TypeScript. You can create Three.js meshes group and twist cube.
+[日本語](README.ja.md) · [Specifications](docs/SPECS.md) · [Develop plugins](docs/README.plugins.md)
 
-## Demo Page
+Turn a 3×3×3 cube in your browser, scan a physical cube with a camera, and play back a solution. Switch between WebGPU and WebGL, try different materials, or build your own effects.
 
--   [Example1](https://mawxiwtz.github.io/arcanumcube/) \
-    Rotation only
+[Demo](https://mawxiwtz.github.io/arcanumcube/)
 
--   [Example2](https://mawxiwtz.github.io/arcanumcube-demo/) \
-    Demo of playing and solving with AI
+## Run the demo
 
-## Installation
-
-You can add arcanumcube as an npm dependency:
-
-```
-npm install arcanumcube
+```sh
+npm ci
+npm run dev
 ```
 
-## Usage
+Open the local URL printed by Vite. Drag a face to turn it, then try **Scramble** and **Solve**.
 
-1. install dependencies
+## Choosing packages
 
+- [core](packages/core/README.md) manages the board and move rules.
+- [arcanumcube](packages/arcanumcube/README.md) renders the cube, animates moves and applies themes.
+- [control](packages/control/README.md) adds mouse, pen and touch input for layer turns. The demo uses CelestiaControls for camera gestures.
+
+For timed turns and resets in a custom renderer, see `supportsAnimation` in the [plugin guide](docs/README.plugins.md#render-timing).
+
+## Install
+
+```sh
+npm install @arcanumcube/arcanumcube @arcanumcube/control three
+npm install -D @types/three
 ```
-npm install arcanumcube
-```
 
-2. import Three.js and arcanumcube
+```html
+<style>
+    #cube canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+</style>
+<div id="cube" style="width: 360px; height: 360px"></div>
+```
 
 ```ts
-import * as THREE from 'three';
-import * as ARCCUBE from 'arcanumcube';
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { CubeControls } from '@arcanumcube/control';
+
+const container = document.querySelector<HTMLElement>('#cube')!;
+const cube = new ArcanumCube({ container });
+await cube.init();
+await cube.twist('R', { durationMs: 300 });
+const controls = new CubeControls(cube);
 ```
 
-3. create a cube object
+[Controls](packages/control/README.md) are optional for programmatic turns. Dispose of the controls before disposing of the cube.
 
-```ts
-const scene = new THREE.Scene();
-    :
-const arccube = new ARCCUBE.WebGLArcanumCube();
-await arccube.init();
-const arccubeGroup = arccube.getGroup();
-arccubeGroup.position.set(0, 0, 0);
-scene.add(arccubeGroup);
-    :
-
-renderer.setAnimationLoop((time) => {
-    :
-
-    // animate twisting
-    arccube.update();
-
-    renderer.render(scene, camera);
-});
-```
-
-4. operations
-
-```ts
-// scramble 30 steps
-arccube.scramble(30);
-// twist 'U' direction
-arccube.easingTwist('U');
-// reset
-arccube.reset();
-```
-
-## Document
-
-Currently under construction
-
-## License
-
-Released under the MIT license
-
-Copyright (c) 2024 mawxiwtz
+[CDN examples for UMD and ESM](packages/arcanumcube/README.md#using-a-cdn)

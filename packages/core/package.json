@@ -1,0 +1,39 @@
+{
+  "name": "@arcanumcube/core",
+  "version": "0.1.0",
+  "description": "Arcanum Cube state and moves for browsers and Node.js",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "rubiks-cube",
+    "puzzle"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mawxiwtz/arcanumcube.git",
+    "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "README.ja.md",
+    "docs"
+  ],
+  "main": "./dist/esm/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/index.umd.min.js",
+  "jsdelivr": "./dist/index.umd.min.js",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js"
+    },
+    "./cdn/esm": "./dist/esm/index.min.js",
+    "./esm": "./dist/esm/index.min.js"
+  }
+}

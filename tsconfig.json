@@ -1,23 +1,39 @@
 {
   "compilerOptions": {
-    "target": "es2020",
-    "useDefineForClassFields": true,
-    "module": "esnext",
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["DOM", "DOM.Iterable", "ES2020"],
     "strict": true,
-    "skipLibCheck": false,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "allowJs": true,
-    "checkJs": true,
-    "noImplicitOverride": true,
     "noEmit": true,
-    "types": ["vite/client", "node"],
+    "types": ["node", "vite/client"],
     "paths": {
-      "@arcanumcube": ["./src/index.ts"],
-      "@arcanumcube/*": ["./src/*"]
-    }
+      "@arcanumcube/control": ["./packages/control/src/index.ts"],
+      "@arcanumcube/plugin-solver-twistcost": ["./packages/plugin-solver-twistcost/src/index.ts"],
+      "@arcanumcube/core/*": ["./packages/core/src/*"],
+      "@arcanumcube/core": ["./packages/core/src/index.ts"],
+      "@arcanumcube/arcanumcube": ["./packages/arcanumcube/src/index.ts"],
+      "@arcanumcube/arcanumcube/*": ["./packages/arcanumcube/src/*"],
+      "@arcanumcube/plugin-piece-float": ["./packages/plugin-piece-float/src/index.ts"],
+      "@arcanumcube/plugin-reset-explosion": ["./packages/plugin-reset-explosion/src/index.ts"],
+      "@arcanumcube/plugin-effect-glow": ["./packages/plugin-effect-glow/src/index.ts"],
+      "@arcanumcube/plugin-effect-lightning": ["./packages/plugin-effect-lightning/src/index.ts"],
+      "@arcanumcube/plugin-skin-pastel": ["./packages/plugin-skin-pastel/src/index.ts"],
+      "@arcanumcube/plugin-skin-gold": ["./packages/plugin-skin-gold/src/index.ts"],
+      "@arcanumcube/theme-real": ["./packages/theme-real/src/index.ts"],
+      "@arcanumcube/theme-gelatinous-cube": ["./packages/theme-gelatinous-cube/src/index.ts"],
+      "@arcanumcube/theme-earth": ["./packages/theme-earth/src/index.ts"],
+      "@arcanumcube/theme-artifact": ["./packages/theme-artifact/src/index.ts"],
+      "@arcanumcube/theme-clay": ["./packages/theme-clay/src/index.ts"],
+      "@arcanumcube/theme-fabric": ["./packages/theme-fabric/src/index.ts"],
+      "@arcanumcube/plugin-solver-kociemba": ["./packages/plugin-solver-kociemba/src/index.ts"],
+      "@arcanumcube/plugin-solver-kociemba/*": ["./packages/plugin-solver-kociemba/src/*"],
+      "@arcanumcube/plugin-scanner-simple": ["./packages/plugin-scanner-simple/src/index.ts"],
+      "@arcanumcube/plugin-scanner-simple/*": ["./packages/plugin-scanner-simple/src/*"]
+    },
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
-  "include": ["src", "demo", "test", "vite.config.ts"]
+  "include": ["packages", "vite.config.ts"],
+  "exclude": ["**/dist"]
 }

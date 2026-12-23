@@ -1,0 +1,15 @@
+{
+    "id": "./",
+    "name": "Arcanum Cube",
+    "short_name": "Arcanum Cube",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#101522",
+    "theme_color": "#101522",
+    "icons": [
+        { "src": "icons/cube-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "icons/cube-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "icons/cube-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

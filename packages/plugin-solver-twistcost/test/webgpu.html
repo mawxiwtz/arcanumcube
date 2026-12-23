@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>TwistCost WebGPU parity test</title>
+<pre id="result">Running…</pre>
+<script type="module">
+    import { checkWebGpu } from './webgpu.ts';
+    const result = document.querySelector('#result');
+    try {
+        const response = await fetch('../assets/weights.bin');
+        if (!response.ok) throw new Error('Could not fetch weights');
+        const metrics = await checkWebGpu(new Uint8Array(await response.arrayBuffer()));
+        result.dataset.state = 'passed';
+        result.textContent = JSON.stringify(metrics, null, 2);
+    } catch (error) {
+        result.dataset.state = 'failed';
+        result.textContent = String(error);
+        throw error;
+    }
+</script>

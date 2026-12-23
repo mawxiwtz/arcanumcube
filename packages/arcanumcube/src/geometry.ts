@@ -1,0 +1,12 @@
+export type * from './geometry/types.js';
+export * from './geometry/buffers.js';
+export { createBoxMesh, createRoundedBoxMesh } from './geometry/box.js';
+export { createRoundedPlateMesh } from './geometry/plate.js';
+export { createRectangleMesh } from './geometry/rectangle.js';
+export { createSquareMesh } from './geometry/square.js';
+export { createPlaneMesh } from './geometry/plane.js';
+export { createSphereMesh } from './geometry/sphere.js';
+export { createLatheMesh } from './geometry/lathe.js';
+export { transformMesh, mergeMeshes } from './geometry/operations.js';
+export { computeMeshNormals } from './geometry/mesh.js';
+export { createMeshIndices, validateMesh } from './geometry/validation.js';

@@ -1,0 +1,42 @@
+{
+  "name": "@arcanumcube/plugin-solver-kociemba",
+  "version": "0.1.0",
+  "description": "Kociemba two-phase solver",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mawxiwtz/arcanumcube.git",
+    "directory": "packages/plugin-solver-kociemba"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "README.ja.md",
+    "docs"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/esm/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js"
+    },
+    "./node": {
+      "types": "./dist/types/node.d.ts",
+      "import": "./dist/esm/node.js"
+    },
+    "./cdn/esm": "./dist/esm/index.min.js",
+    "./esm": "./dist/esm/index.min.js"
+  },
+  "dependencies": {
+    "@arcanumcube/core": "^0.1.0"
+  },
+  "jsdelivr": "./dist/index.umd.min.js",
+  "unpkg": "./dist/index.umd.min.js"
+}

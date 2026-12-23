@@ -1,49 +1,72 @@
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { demoPwa } from './scripts/demo-pwa.js';
 
-const libEntry = path.resolve(__dirname, 'src/index.ts');
+const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+const aliases = {
+    '@arcanumcube/control': path('./packages/control/src/index.ts'),
+    '@arcanumcube/arcanumcube/three-pose': path('./packages/arcanumcube/src/three-pose.ts'),
+    '@arcanumcube/plugin-solver-twistcost': path('./packages/plugin-solver-twistcost/src/index.ts'),
+    '@arcanumcube/theme-real': path('./packages/theme-real/src/index.ts'),
+    '@arcanumcube/theme-gelatinous-cube': path('./packages/theme-gelatinous-cube/src/index.ts'),
+    '@arcanumcube/theme-earth': path('./packages/theme-earth/src/index.ts'),
+    '@arcanumcube/theme-artifact': path('./packages/theme-artifact/src/index.ts'),
+    '@arcanumcube/theme-clay': path('./packages/theme-clay/src/index.ts'),
+    '@arcanumcube/theme-fabric': path('./packages/theme-fabric/src/index.ts'),
+    '@arcanumcube/plugin-piece-float': path('./packages/plugin-piece-float/src/index.ts'),
+    '@arcanumcube/plugin-reset-explosion': path('./packages/plugin-reset-explosion/src/index.ts'),
+    '@arcanumcube/plugin-effect-glow': path('./packages/plugin-effect-glow/src/index.ts'),
+    '@arcanumcube/plugin-effect-lightning': path('./packages/plugin-effect-lightning/src/index.ts'),
+    '@arcanumcube/plugin-skin-pastel': path('./packages/plugin-skin-pastel/src/index.ts'),
+    '@arcanumcube/plugin-skin-gold': path('./packages/plugin-skin-gold/src/index.ts'),
+    '@arcanumcube/arcanumcube/three': path('./packages/arcanumcube/src/three.ts'),
+    '@arcanumcube/arcanumcube/webgl': path('./packages/arcanumcube/src/webgl.ts'),
+    '@arcanumcube/arcanumcube/webgpu': path('./packages/arcanumcube/src/webgpu.ts'),
+    '@arcanumcube/arcanumcube/geometry': path('./packages/arcanumcube/src/geometry.ts'),
+    '@arcanumcube/arcanumcube/view': path('./packages/arcanumcube/src/view.ts'),
+    '@arcanumcube/plugin-scanner-simple/view': path('./packages/plugin-scanner-simple/src/view.ts'),
+    '@arcanumcube/plugin-scanner-simple': path('./packages/plugin-scanner-simple/src/index.ts'),
+    '@arcanumcube/arcanumcube/plugin': path('./packages/arcanumcube/src/plugin.ts'),
+    '@arcanumcube/arcanumcube': path('./packages/arcanumcube/src/index.ts'),
+    '@arcanumcube/plugin-solver-kociemba': path('./packages/plugin-solver-kociemba/src/index.ts'),
+    '@arcanumcube/core': path('./packages/core/src/index.ts'),
+};
 
-export default defineConfig({
-    resolve: {
-        alias: {
-            '@arcanumcube': path.resolve(__dirname, 'src'),
-        },
-    },
-    build: {
-        lib: {
-            entry: libEntry,
-            name: 'Arcanumcube',
-            fileName: (format) => {
-                switch (format) {
-                    case 'es':
-                        return 'arcanumcube.esm.js';
-                    case 'cjs':
-                        return 'arcanumcube.cjs';
-                    case 'umd':
-                    default:
-                        return 'arcanumcube.umd.js';
-                }
-            },
-            formats: ['es', 'cjs', 'umd'],
-        },
-        minify: false,
-        sourcemap: true,
-        rollupOptions: {
-            output: {
-                exports: 'named',
-                globals: {
-                    three: 'THREE',
-                    'three/examples/jsm/loaders/GLTFLoader.js': 'GLTFLoader_js',
-                    'three/examples/jsm/utils/BufferGeometryUtils.js': 'BufferGeometryUtils',
-                    '@tweenjs/tween.js': 'TWEEN',
+export default defineConfig(({ mode }) => {
+    const core = mode === 'core';
+    const root = path(core ? './packages/core/demo' : './packages/arcanumcube/demo');
+    return {
+        root,
+        plugins: core ? [] : [demoPwa(root)],
+        base: './',
+        define: { __SCAN_DEBUG__: JSON.stringify(process.env.ARCANUMCUBE_SCAN_DEBUG === '1') },
+        resolve: { alias: aliases },
+        worker: {
+            format: 'es',
+            plugins: () => [
+                {
+                    name: 'twistcost-worker-module',
+                    options(options) {
+                        if (String(options.input).endsWith('/src/runtime.ts')) {
+                            return { ...options, preserveEntrySignatures: 'strict' };
+                        }
+                    },
                 },
-            },
-            external: [
-                'three',
-                'three/examples/jsm/loaders/GLTFLoader.js',
-                'three/examples/jsm/utils/BufferGeometryUtils.js',
-                '@tweenjs/tween.js',
             ],
         },
-    },
+        build: {
+            outDir: path(core ? './dist/demo/core' : './dist/demo/cube'),
+            emptyOutDir: true,
+            rolldownOptions: {
+                output: {
+                    codeSplitting: {
+                        groups: [
+                            { name: 'three-core', test: /three\.core\.js$/ },
+                            { name: 'three-webgl', test: /three\.module\.js$/ },
+                        ],
+                    },
+                },
+            },
+        },
+    };
 });

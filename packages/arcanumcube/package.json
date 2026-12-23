@@ -1,0 +1,81 @@
+{
+  "name": "@arcanumcube/arcanumcube",
+  "version": "0.1.0",
+  "description": "Extensible Arcanum Cube rendering and animation",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "rubiks-cube",
+    "puzzle",
+    "three",
+    "webgl",
+    "webgpu"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mawxiwtz/arcanumcube.git",
+    "directory": "packages/arcanumcube"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "README.ja.md",
+    "docs"
+  ],
+  "main": "./dist/esm/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/index.umd.min.js",
+  "jsdelivr": "./dist/index.umd.min.js",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/types/plugin.d.ts",
+      "import": "./dist/esm/plugin.js"
+    },
+    "./cdn/esm": "./dist/esm/index.min.js",
+    "./webgl": {
+      "types": "./dist/types/webgl.d.ts",
+      "import": "./dist/esm/webgl.js"
+    },
+    "./webgpu": {
+      "types": "./dist/types/webgpu.d.ts",
+      "import": "./dist/esm/webgpu.js"
+    },
+    "./geometry": {
+      "types": "./dist/types/geometry.d.ts",
+      "import": "./dist/esm/geometry.js"
+    },
+    "./view": {
+      "types": "./dist/types/view.d.ts",
+      "import": "./dist/esm/view.js"
+    },
+    "./three": {
+      "types": "./dist/types/three.d.ts",
+      "import": "./dist/esm/three.js"
+    },
+    "./three-pose": {
+      "types": "./dist/types/three-pose.d.ts",
+      "import": "./dist/esm/three-pose.js"
+    },
+    "./esm": "./dist/esm/index.min.js"
+  },
+  "dependencies": {
+    "@arcanumcube/core": "^0.1.0"
+  },
+  "peerDependencies": {
+    "three": "*"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  }
+}

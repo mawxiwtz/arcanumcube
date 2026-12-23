@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+        <meta name="theme-color" content="#101522" />
+        <link rel="manifest" href="./manifest.webmanifest" />
+        <link rel="icon" type="image/png" sizes="192x192" href="./icons/cube-192.png" />
+        <link rel="apple-touch-icon" href="./icons/cube-180.png" sizes="180x180" />
+        <title>Arcanum Cube</title>
+    </head>
+    <body>
+        <main>
+            <header>
+                <h1>Arcanum Cube</h1>
+                <div class="controls">
+                    <button id="scan" type="button" disabled>Scan</button>
+                    <button
+                        id="open-settings"
+                        type="button"
+                        aria-label="Settings"
+                        aria-haspopup="dialog"
+                        aria-controls="settings-dialog">
+                        <span class="cube-icon" aria-hidden="true">
+                            <span class="cube-icon-tilt">
+                                <span class="cube-icon-body">
+                                    <span class="cube-icon-face cube-icon-front"></span>
+                                    <span class="cube-icon-face cube-icon-back"></span>
+                                    <span class="cube-icon-face cube-icon-left"></span>
+                                    <span class="cube-icon-face cube-icon-right"></span>
+                                    <span class="cube-icon-face cube-icon-top"></span>
+                                    <span class="cube-icon-face cube-icon-bottom"></span>
+                                </span>
+                            </span>
+                        </span>
+                    </button>
+                </div>
+            </header>
+            <section id="stage" aria-label="Interactive cube" aria-busy="true">
+                <div id="startup-spinner" class="spinner-overlay" role="status">
+                    <span class="cube-icon cube-icon-spinning" aria-hidden="true">
+                        <span class="cube-icon-tilt">
+                            <span class="cube-icon-body">
+                                <span class="cube-icon-face cube-icon-front"></span>
+                                <span class="cube-icon-face cube-icon-back"></span>
+                                <span class="cube-icon-face cube-icon-left"></span>
+                                <span class="cube-icon-face cube-icon-right"></span>
+                                <span class="cube-icon-face cube-icon-top"></span>
+                                <span class="cube-icon-face cube-icon-bottom"></span>
+                            </span>
+                        </span>
+                    </span>
+                    <span class="visually-hidden">Loading Arcanum Cube</span>
+                </div>
+            </section>
+            <div id="cube-controls" class="controls" role="group" aria-label="Cube controls">
+                <button id="scramble" type="button">Scramble</button>
+                <button id="undo" type="button" disabled>Undo</button>
+                <button id="reset" type="button">Reset</button>
+                <button id="solve" type="button" disabled>Solve</button>
+                <button id="play-solution" type="button" hidden>Play</button>
+                <button id="step-solution" type="button" hidden>Step</button>
+                <button id="exit-step" type="button" hidden>Exit Step</button>
+            </div>
+            <section id="history" aria-label="Move history">
+                <strong>Move history</strong>
+                <output id="moves">Moves: 0</output>
+                <p id="history-moves" hidden>
+                    <span id="history-text"></span>
+                    <button
+                        id="copy-history"
+                        class="copy-moves"
+                        type="button"
+                        aria-label="Copy move history"
+                        title="Copy move history">
+                        <span class="copy-icon" aria-hidden="true"></span>
+                    </button>
+                </p>
+            </section>
+            <div id="solution" role="group" aria-label="Solution moves" hidden></div>
+            <section id="scan-screen" aria-label="Scan a cube" hidden>
+                <div class="scan-layout">
+                    <div class="scan-video">
+                        <video muted playsinline></video>
+                        <canvas aria-hidden="true"></canvas>
+                    </div>
+                    <div id="scan-net" aria-label="Recognized cube net"></div>
+                </div>
+                <p id="scan-status" role="status"></p>
+                <div class="controls">
+                    <button id="scan-restart" type="button">Reset Scan</button>
+                    <button id="scan-cancel" type="button">Cancel</button>
+                </div>
+                <div id="scan-hue" aria-label="Hue tuning" hidden></div>
+            </section>
+            <p id="status" role="status" aria-label="Message">
+                Drag a sticker to turn a layer. Drag the background or slide two fingers to rotate the cube. To roll,
+                hold Option (Alt) and drag around the center, or twist two fingers. Pinch to zoom.
+            </p>
+        </main>
+        <section id="solve-message" class="solve-message" aria-labelledby="solve-message-title" hidden>
+            <div class="dialog-heading">
+                <h2 id="solve-message-title">Solving cube</h2>
+            </div>
+            <p id="solve-message-text" role="status"></p>
+            <progress id="solve-progress" max="1" aria-label="Solve progress"></progress>
+            <div class="settings-actions">
+                <button id="cancel-solve" type="button">Cancel</button>
+            </div>
+        </section>
+        <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-heading">
+            <div class="dialog-heading">
+                <h2 id="settings-heading">Settings</h2>
+                <button id="close-settings" type="button" aria-label="Close settings">×</button>
+            </div>
+            <form id="settings-form">
+                <fieldset class="settings-fields">
+                    <div class="settings-row renderer-row">
+                        <span id="renderer-label">Renderer</span>
+                        <div class="segments" role="radiogroup" aria-labelledby="renderer-label">
+                            <label>
+                                <input type="radio" name="renderer" value="auto" checked autofocus />
+                                Auto
+                            </label>
+                            <label>
+                                <input type="radio" name="renderer" value="webgpu" />
+                                WebGPU
+                            </label>
+                            <label>
+                                <input type="radio" name="renderer" value="webgl" />
+                                WebGL
+                            </label>
+                        </div>
+                    </div>
+                    <div class="settings-row">
+                        <span id="webgpu-label">WebGPU Support</span>
+                        <output id="webgpu-support" aria-labelledby="webgpu-label">Checking…</output>
+                    </div>
+                    <label class="settings-row">
+                        Wireframe
+                        <input name="wireframe" type="checkbox" role="switch" class="settings-switch" />
+                    </label>
+                    <label class="settings-row">
+                        Shadow Map
+                        <input name="shadowMap" type="checkbox" role="switch" class="settings-switch" />
+                    </label>
+                    <label class="settings-row">
+                        Enable Momentum
+                        <input name="enableMomentum" type="checkbox" role="switch" class="settings-switch" checked />
+                    </label>
+                    <label class="settings-row">
+                        Solver
+                        <select name="solver">
+                            <option value="kociemba">Kociemba</option>
+                            <option value="twistcost">TwistCost</option>
+                        </select>
+                    </label>
+                    <label class="settings-row">
+                        Shortened Solution
+                        <input name="shortenedSolution" type="checkbox" role="switch" class="settings-switch" checked />
+                    </label>
+                    <label class="settings-row">
+                        Allow Double Twist in Solution
+                        <input name="doubleTwists" type="checkbox" role="switch" class="settings-switch" />
+                    </label>
+                    <label class="settings-row">
+                        Theme
+                        <select name="theme">
+                            <option value="default">Default</option>
+                            <option value="real">Real</option>
+                            <option value="gelatinous-cube">Gelatinous Cube</option>
+                            <option value="clay">Clay</option>
+                            <option value="fabric">Fabric</option>
+                            <option value="artifact">Artifact</option>
+                            <option value="earth">The Earth</option>
+                        </select>
+                    </label>
+                    <fieldset class="settings-group settings-plugins">
+                        <legend>Plugins</legend>
+                        <div class="settings-plugin-list">
+                            <label>
+                                Pastel
+                                <input name="pastel" type="checkbox" role="switch" class="settings-switch" />
+                            </label>
+                            <label>
+                                Gold
+                                <input name="gold" type="checkbox" role="switch" class="settings-switch" />
+                            </label>
+                            <label>
+                                Float
+                                <input name="float" type="checkbox" role="switch" class="settings-switch" />
+                            </label>
+                            <label>
+                                Lightning
+                                <input name="lightning" type="checkbox" role="switch" class="settings-switch" />
+                            </label>
+                            <label>
+                                Glow
+                                <input name="glow" type="checkbox" role="switch" class="settings-switch" />
+                            </label>
+                        </div>
+                    </fieldset>
+                </fieldset>
+                <div class="settings-actions">
+                    <small id="settings-version"></small>
+                    <button id="save-settings" type="button" disabled>Save</button>
+                    <button id="confirm-settings" type="submit" disabled>OK</button>
+                </div>
+            </form>
+            <div id="settings-spinner" class="spinner-overlay" role="status" hidden>
+                <span class="cube-icon cube-icon-spinning" aria-hidden="true">
+                    <span class="cube-icon-tilt">
+                        <span class="cube-icon-body">
+                            <span class="cube-icon-face cube-icon-front"></span>
+                            <span class="cube-icon-face cube-icon-back"></span>
+                            <span class="cube-icon-face cube-icon-left"></span>
+                            <span class="cube-icon-face cube-icon-right"></span>
+                            <span class="cube-icon-face cube-icon-top"></span>
+                            <span class="cube-icon-face cube-icon-bottom"></span>
+                        </span>
+                    </span>
+                </span>
+                <span id="settings-spinner-label" class="visually-hidden"></span>
+            </div>
+        </dialog>
+        <dialog
+            id="settings-message"
+            class="settings-dialog"
+            aria-labelledby="settings-message-title"
+            aria-describedby="settings-message-text">
+            <div class="dialog-heading">
+                <h2 id="settings-message-title"></h2>
+            </div>
+            <p id="settings-message-text"></p>
+            <form method="dialog" class="settings-actions">
+                <button type="submit" autofocus>OK</button>
+            </form>
+        </dialog>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>
