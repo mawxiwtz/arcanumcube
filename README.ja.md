@@ -2,56 +2,219 @@
 
 [English](README.md) · [仕様書](docs/SPECS.ja.md) · [プラグイン開発](docs/README.plugins.ja.md)
 
-ブラウザーで3×3×3のキューブを回し、カメラで実物の配色を読み取り、解く手順を再生できます。WebGPUとWebGLの切り替えや、材質とエフェクトの組み合わせも楽しめます。
+ブラウザーで3×3×3のキューブを回したり、カメラで実物の配色を読み取り、解かせたりすることができます。右上のキューブアイコンをクリックして開く設定画面から、ワイヤフレーム表示、エフェクトの追加やテーマの変更などが行えます。
+
+本ライブラリはキューブの面データ、描画、回転などの制御がそれぞれ独立しており、例えば静止画としてのキューブを描画するだけのコードも簡単に作成するようなことも可能です。
+
+<img src="./images/screenshot_default.png" alt="デフォルトのキューブ" width="200px" /> <img src="./images/screenshot_gelatinous_cube.png" alt="ゼラチナスキューブのテーマ適用時" width="210px" /> <img src="./images/screenshot_earth.png" alt="The Earthテーマ適用時" width="243px" />
 
 [Demo](https://mawxiwtz.github.io/arcanumcube/)
 
 ## デモを実行
 
 ```sh
-npm ci
-npm run dev
+$ npm ci
+$ npm run dev
 ```
 
-Vite が表示する URL を開き、面をドラッグして回します。**Scramble** と **Solve** で解法を試せます。
+Vite が表示する URL を開き、面をドラッグして回します。
+**Scan** でカメラからキューブの面を読み取ります。
+**Scramble** と **Solve** で解法を試せます。
 
 ## パッケージの選び方
 
-- [core](packages/core/README.ja.md) は盤面や回転規則を扱います。
+- [core](packages/core/README.ja.md) は必須で、キューブの内部情報として盤面や回転規則を扱います。
 - [arcanumcube](packages/arcanumcube/README.ja.md) は描画、回転アニメーション、テーマを提供します。
-- [control](packages/control/README.ja.md) を追加するとマウス、ペン、タッチで層を回せます。デモでは背景の回転とズームに CelestiaControls を使います。
+- [control](packages/control/README.ja.md) を追加するとマウス、ペン、タッチで層を回せます。
 
-独自レンダラーで時間をかけて回転やリセットを描画する場合は、[プラグイン開発ガイド](docs/README.plugins.ja.md#描画のタイミング) の `supportsAnimation` を参照してください。
+デモでは背景の360°回転とズームに [Celestia Controls](https://github.com/mawxiwtz/celestia-controls) を使用しています。
 
-## インストール
+その他、スキン、エフェクト、アニメーション、スキャン、パズルの解決などを行うためのプラグインやテーマのパッケージが用意されています。プラグインやテーマは自分で開発することも可能です。詳細は[プラグイン開発ガイド](docs/README.plugins.ja.md#描画のタイミング) の `supportsAnimation` を参照してください。
+
+## npmパッケージの使用方法
+
+### 1. キューブを表示する
+
+Three.jsを使用してキューブの3D表示のみを行う例です。
 
 ```sh
-npm install @arcanumcube/arcanumcube @arcanumcube/control three
-npm install -D @types/three
+$ npm install @arcanumcube/arcanumcube three
+$ npm install -D @types/three
 ```
 
 ```html
 <style>
-    #cube canvas {
-        display: block;
+    canvas {
+        background: #e2e8f0;
         width: 100%;
         height: 100%;
     }
 </style>
-<div id="cube" style="width: 360px; height: 360px"></div>
+<canvas id="cube" style="width: 360px; height: 360px"></canvas>
 ```
 
 ```ts
-import { ArcanumCube } from '@arcanumcube/arcanumcube';
-import { CubeControls } from '@arcanumcube/control';
+import * as THREE from 'three';
+import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
 
-const container = document.querySelector<HTMLElement>('#cube')!;
-const cube = new ArcanumCube({ container });
+/* Three.jsの初期化処理 */
+const canvas = document.querySelector('#cube');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+new ResizeObserver(() => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)).observe(canvas);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+camera.position.set(4, 4, 12.5);
+camera.lookAt(0, 0, 0);
+const light = new THREE.DirectionalLight(0xffffff, 2.5);
+light.position.set(5, 8, 7);
+
+/* Arcanum Cubeオブジェクトの作成とシーンへの追加 */
+const cube = new ArcanumCube();
 await cube.init();
-await cube.twist('R', { durationMs: 300 });
-const controls = new CubeControls(cube);
+scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+
+/* レンダリング */
+renderer.render(scene, camera);
 ```
 
-表示と自動回転だけの場合は [control](packages/control/README.ja.md) を省略できます。破棄時は `controls.dispose()`、`cube.dispose()` の順に呼びます。
+### 2. キューブを捻る
+
+キューブの特定のピースを回転させるには、Control用パッケージを追加します。ただし、キューブ全体の回転はまだできません。
+
+```sh
+$ npm install @arcanumcube/control
+```
+
+````diff
+  import * as THREE from 'three';
+  import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
++ import { CubeControls } from '@arcanumcube/control';
+
+```diff
+  const cube = new ArcanumCube();
+  await cube.init();
+  scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+
+- renderer.render(scene, camera);
++ const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
++
++ renderer.setAnimationLoop((time) => {
++     cube.update(time);
++     renderer.render(scene, camera);
++ });
+````
+
+### 3. カメラ操作と連動させる
+
+キューブ全体の回転を可能にするためには、カメラ操作を実装する必要があります。カメラ操作には Three.js の OrbitControls などを使用することが可能です。
+
+```diff
+  <canvas id="cube" style="width: 360px; height: 360px"></canvas>
+  <script type="module">
+      import * as THREE from 'three';
++     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+      import { CubeControls } from '@arcanumcube/control';
+```
+
+```diff
+  const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
++ canvas.addEventListener('pointerdown', (event) => {
++     if (twistControls.active) event.stopImmediatePropagation();
++ });
+
++ const orbitControls = new OrbitControls(camera, canvas);
++ orbitControls.enablePan = false;
++
+  renderer.setAnimationLoop((time) => {
+-     cube.update(time);
++     cube.update(time, camera);
+      renderer.render(scene, camera);
+  });
+```
+
+### 4. テーマを適用する
+
+"The Earth"テーマのパッケージをインストールして適用します。
+
+```sh
+$ npm install @arcanumcube/theme-earth
+```
+
+```diff
+  import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+  import { CubeControls } from '@arcanumcube/control';
++ import { earthTheme } from '@arcanumcube/theme-earth';
+
+  const canvas = document.querySelector('#cube');
+```
+
+```diff
+- const cube = new ArcanumCube();
++ const theme = earthTheme();
++ const cube = new ArcanumCube({ theme });
+  await cube.init();
+```
+
+スクリプトの最終的なコードは次のとおりです。
+
+```ts
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { CubeControls } from '@arcanumcube/control';
+import { earthTheme } from '@arcanumcube/theme-earth';
+
+const canvas = document.querySelector('#cube');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+new ResizeObserver(() => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)).observe(canvas);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+camera.position.set(4, 4, 12.5);
+camera.lookAt(0, 0, 0);
+const light = new THREE.DirectionalLight(0xffffff, 5.5);
+light.position.set(5, 8, 7);
+
+const theme = earthTheme();
+const cube = new ArcanumCube({ theme });
+await cube.init();
+scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+
+const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
+canvas.addEventListener('pointerdown', (event) => {
+    if (twistControls.active) event.stopImmediatePropagation();
+});
+
+const orbitControls = new OrbitControls(camera, canvas);
+orbitControls.enablePan = false;
+
+renderer.setAnimationLoop((time) => {
+    cube.update(time, camera);
+    renderer.render(scene, camera);
+});
+```
+
+### 5. CDNを利用する場合
+
+HTMLでCDNを利用して実行する場合は、最初に以下の通りimportmapを定義してください。
+
+```html
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.1.0/esm/index.min.js",
+            "@arcanumcube/arcanumcube/three": "https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.1.0/esm/three.min.js",
+            "@arcanumcube/control": "https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.1.0/esm/index.min.js",
+            "@arcanumcube/theme-earth": "https://cdn.jsdelivr.net/npm/@arcanumcube/theme-earth@0.1.0/esm/index.min.js"
+        }
+    }
+</script>
+```
 
 [CDN から使う場合の UMD・ESM の例](packages/arcanumcube/README.ja.md#cdn-での利用)

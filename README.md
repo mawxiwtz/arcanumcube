@@ -1,57 +1,221 @@
 # Arcanum Cube
 
-[日本語](README.ja.md) · [Specifications](docs/SPECS.md) · [Develop plugins](docs/README.plugins.md)
+[日本語](README.ja.md) · [Specifications](docs/SPECS.md) · [Plugin development](docs/README.plugins.md)
 
-Turn a 3×3×3 cube in your browser, scan a physical cube with a camera, and play back a solution. Switch between WebGPU and WebGL, try different materials, or build your own effects.
+Turn a 3×3×3 cube in your browser, or use your camera to scan the colors of a physical cube and let the app solve it. Click the cube icon in the upper-right corner to open the settings, where you can switch to wireframe view, add effects, or change themes.
+
+Arcanum Cube handles cube state, rendering, and input independently. This makes it easy to render a static image of the cube with just a few lines of code.
+
+<img src="./images/screenshot_default.png" alt="Default cube" width="200px" /> <img src="./images/screenshot_gelatinous_cube.png" alt="Cube with the Gelatinous Cube theme" width="210px" /> <img src="./images/screenshot_earth.png" alt="Cube with The Earth theme" width="243px" />
 
 [Demo](https://mawxiwtz.github.io/arcanumcube/)
 
 ## Run the demo
 
 ```sh
-npm ci
-npm run dev
+$ npm ci
+$ npm run dev
 ```
 
-Open the local URL printed by Vite. Drag a face to turn it, then try **Scramble** and **Solve**.
+Open the URL that Vite prints in the terminal. Drag a face to turn a layer.
+Use **Scan** to capture each face of a physical cube with your camera.
+Try **Scramble** and **Solve** to see the solver in action.
 
-## Choosing packages
+## Choose your packages
 
-- [core](packages/core/README.md) manages the board and move rules.
-- [arcanumcube](packages/arcanumcube/README.md) renders the cube, animates moves and applies themes.
-- [control](packages/control/README.md) adds mouse, pen and touch input for layer turns. The demo uses CelestiaControls for camera gestures.
+- [core](packages/core/README.md) is required. It tracks the cube’s state and defines the rules for each move.
+- [arcanumcube](packages/arcanumcube/README.md) renders the cube, animates turns, and applies themes.
+- [control](packages/control/README.md) lets you turn layers with a mouse, pen, or touch.
 
-For timed turns and resets in a custom renderer, see `supportsAnimation` in the [plugin guide](docs/README.plugins.md#render-timing).
+The demo uses [Celestia Controls](https://github.com/mawxiwtz/celestia-controls) for 360° rotation and zoom. Drag the background to rotate the cube.
 
-## Install
+Additional plugins and themes provide skins, effects, animations, scanning, and solving. You can also develop your own plugins and themes. For details on animation support, see `supportsAnimation` in the [plugin development guide](docs/README.plugins.md#render-timing).
+
+## Use the npm packages
+
+### 1. Display the cube
+
+This example uses Three.js to render a static 3D view of the cube.
 
 ```sh
-npm install @arcanumcube/arcanumcube @arcanumcube/control three
-npm install -D @types/three
+$ npm install @arcanumcube/arcanumcube three
+$ npm install -D @types/three
 ```
 
 ```html
 <style>
-    #cube canvas {
-        display: block;
+    canvas {
+        background: #e2e8f0;
         width: 100%;
         height: 100%;
     }
 </style>
-<div id="cube" style="width: 360px; height: 360px"></div>
+<canvas id="cube" style="width: 360px; height: 360px"></canvas>
 ```
 
 ```ts
-import { ArcanumCube } from '@arcanumcube/arcanumcube';
-import { CubeControls } from '@arcanumcube/control';
+import * as THREE from 'three';
+import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
 
-const container = document.querySelector<HTMLElement>('#cube')!;
-const cube = new ArcanumCube({ container });
+/* Set up Three.js */
+const canvas = document.querySelector('#cube');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+new ResizeObserver(() => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)).observe(canvas);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+camera.position.set(4, 4, 12.5);
+camera.lookAt(0, 0, 0);
+const light = new THREE.DirectionalLight(0xffffff, 2.5);
+light.position.set(5, 8, 7);
+
+/* Create the cube and add it to the scene */
+const cube = new ArcanumCube();
 await cube.init();
-await cube.twist('R', { durationMs: 300 });
-const controls = new CubeControls(cube);
+scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+
+/* Render the scene */
+renderer.render(scene, camera);
 ```
 
-[Controls](packages/control/README.md) are optional for programmatic turns. Dispose of the controls before disposing of the cube.
+### 2. Twist cube
+
+Install the `control` package to turn individual layers by dragging the cube. The camera stays fixed until you add camera controls in the next step.
+
+```sh
+$ npm install @arcanumcube/control
+```
+
+```diff
+  import * as THREE from 'three';
+  import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
++ import { CubeControls } from '@arcanumcube/control';
+```
+
+```diff
+  const cube = new ArcanumCube();
+  await cube.init();
+  scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+
+- renderer.render(scene, camera);
++ const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
++
++ renderer.setAnimationLoop((time) => {
++     cube.update(time);
++     renderer.render(scene, camera);
++ });
+```
+
+### 3. Add camera controls
+
+To view the cube from any angle, add camera controls such as `OrbitControls` from Three.js. Drag the background to orbit the camera around the cube, or drag a face to turn a layer.
+
+```diff
+  <canvas id="cube" style="width: 360px; height: 360px"></canvas>
+  <script type="module">
+      import * as THREE from 'three';
++     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+      import { CubeControls } from '@arcanumcube/control';
+```
+
+```diff
+  const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
++ canvas.addEventListener('pointerdown', (event) => {
++     if (twistControls.active) event.stopImmediatePropagation();
++ });
+
++ const orbitControls = new OrbitControls(camera, canvas);
++ orbitControls.enablePan = false;
++
+  renderer.setAnimationLoop((time) => {
+-     cube.update(time);
++     cube.update(time, camera);
+      renderer.render(scene, camera);
+  });
+```
+
+### 4. Apply a theme
+
+Install `@arcanumcube/theme-earth` and apply **The Earth** to the cube.
+
+```sh
+$ npm install @arcanumcube/theme-earth
+```
+
+```diff
+  import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+  import { CubeControls } from '@arcanumcube/control';
++ import { earthTheme } from '@arcanumcube/theme-earth';
+
+  const canvas = document.querySelector('#cube');
+```
+
+```diff
+- const cube = new ArcanumCube();
++ const theme = earthTheme();
++ const cube = new ArcanumCube({ theme });
+  await cube.init();
+```
+
+Here is the complete script.
+
+```ts
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { CubeControls } from '@arcanumcube/control';
+import { earthTheme } from '@arcanumcube/theme-earth';
+
+const canvas = document.querySelector('#cube');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+new ResizeObserver(() => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)).observe(canvas);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+camera.position.set(4, 4, 12.5);
+camera.lookAt(0, 0, 0);
+const light = new THREE.DirectionalLight(0xffffff, 5.5);
+light.position.set(5, 8, 7);
+
+const theme = earthTheme();
+const cube = new ArcanumCube({ theme });
+await cube.init();
+scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+
+const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
+canvas.addEventListener('pointerdown', (event) => {
+    if (twistControls.active) event.stopImmediatePropagation();
+});
+
+const orbitControls = new OrbitControls(camera, canvas);
+orbitControls.enablePan = false;
+
+renderer.setAnimationLoop((time) => {
+    cube.update(time, camera);
+    renderer.render(scene, camera);
+});
+```
+
+### 5. Use a CDN
+
+To load the packages from a CDN, place this import map before the module script in your HTML.
+
+```html
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.1.0/esm/index.min.js",
+            "@arcanumcube/arcanumcube/three": "https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.1.0/esm/three.min.js",
+            "@arcanumcube/control": "https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.1.0/esm/index.min.js",
+            "@arcanumcube/theme-earth": "https://cdn.jsdelivr.net/npm/@arcanumcube/theme-earth@0.1.0/esm/index.min.js"
+        }
+    }
+</script>
+```
 
 [CDN examples for UMD and ESM](packages/arcanumcube/README.md#using-a-cdn)
