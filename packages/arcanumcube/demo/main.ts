@@ -90,6 +90,8 @@ async function demoTheme(theme: DemoSettings['theme']) {
                 geometry: { body: { bevelRadius: 0.001 } },
                 skin: { bodyColor: 0x83f06e, body: { opacity: 0.5 }, sticker: { opacity: 0.8 } },
             });
+        case 'crystal':
+            return (await import('@arcanumcube/theme-crystal')).crystalTheme({ clarity: 1, density: 2.5 });
         case 'real':
             return realTheme({ skin: { body: { envMapUrl }, sticker: { envMapUrl } } });
         case 'clay':

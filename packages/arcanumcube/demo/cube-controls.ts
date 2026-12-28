@@ -4,6 +4,26 @@ import { createCelestiaAdapter } from './celestia-adapter.js';
 import type { ArcanumCube } from '@arcanumcube/arcanumcube/three';
 import { CelestiaControls } from '@moonglow/celestia-controls/three';
 
+// Fade the initial setback out at both zoom limits. On very narrow canvases
+// the fitted cube may already be smaller than the old minimum. Limit the
+// forward motion there so zooming out never enlarges any part of the cube.
+export function zoomedCameraDistance(
+    zoom: number,
+    base: number,
+    fitted: number,
+    radius: number,
+    controls: { minDistance: number; maxDistance: number },
+) {
+    const setback = fitted - base;
+    if (zoom >= 1) {
+        const maxZoom = base / controls.minDistance;
+        return base + setback * Math.max(0, (maxZoom - zoom) / (maxZoom - 1));
+    }
+    const minZoom = base / controls.maxDistance;
+    const travel = Math.min(setback, (base - radius) * (1 / minZoom - 1));
+    return fitted - travel * ((1 - zoom) / (1 - minZoom));
+}
+
 export function createCubeControls(
     cube: ArcanumCube,
     camera: PerspectiveCamera,

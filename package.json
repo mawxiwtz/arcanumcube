@@ -1,5 +1,6 @@
 {
   "name": "arcanumcube-workspace",
+  "description": "Arcanum Cube is a 3D cube puzzle module written in TypeScript",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -14,6 +15,7 @@
     "packages/plugin-skin-pastel",
     "packages/plugin-skin-gold",
     "packages/theme-real",
+    "packages/theme-crystal",
     "packages/theme-gelatinous-cube",
     "packages/theme-clay",
     "packages/theme-fabric",

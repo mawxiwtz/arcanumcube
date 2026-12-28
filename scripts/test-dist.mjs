@@ -165,6 +165,7 @@ try {
             ['plugin-effect-glow', 'glowEffect', 'glow'],
             ['plugin-reset-explosion', 'resetExplosion', 'reset-explosion'],
             ['theme-real', 'realTheme', 'real'],
+            ['theme-crystal', 'crystalTheme', 'crystal'],
             ['theme-gelatinous-cube', 'gelatinousCubeTheme', 'gelatinous-cube'],
             ['theme-earth', 'earthTheme', 'earth'],
             ['theme-artifact', 'artifactTheme', 'artifact'],

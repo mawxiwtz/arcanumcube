@@ -1,7 +1,7 @@
 export const storageKey = 'arcanumcube-demo-settings';
 
 const renderers = ['auto', 'webgpu', 'webgl'] as const;
-const themes = ['default', 'real', 'gelatinous-cube', 'clay', 'fabric', 'artifact', 'earth'] as const;
+const themes = ['default', 'real', 'crystal', 'gelatinous-cube', 'clay', 'fabric', 'artifact', 'earth'] as const;
 const solvers = ['kociemba', 'twistcost'] as const;
 const toggleNames = [
     'shortenedSolution',

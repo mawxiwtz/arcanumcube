@@ -162,6 +162,7 @@ curl -I https://example.com/cube/sw.js
 - [plugin-skin-gold](../packages/plugin-skin-gold/docs/SPECS.ja.md)
 - [theme-earth](../packages/theme-earth/docs/SPECS.ja.md)
 - [theme-real](../packages/theme-real/docs/SPECS.ja.md)
+- [theme-crystal](../packages/theme-crystal/docs/SPECS.ja.md)
 - [theme-gelatinous-cube](../packages/theme-gelatinous-cube/docs/SPECS.ja.md)
 - [theme-clay](../packages/theme-clay/docs/SPECS.ja.md)
 - [theme-fabric](../packages/theme-fabric/docs/SPECS.ja.md)

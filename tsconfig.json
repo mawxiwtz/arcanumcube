@@ -21,6 +21,7 @@
       "@arcanumcube/plugin-skin-pastel": ["./packages/plugin-skin-pastel/src/index.ts"],
       "@arcanumcube/plugin-skin-gold": ["./packages/plugin-skin-gold/src/index.ts"],
       "@arcanumcube/theme-real": ["./packages/theme-real/src/index.ts"],
+      "@arcanumcube/theme-crystal": ["./packages/theme-crystal/src/index.ts"],
       "@arcanumcube/theme-gelatinous-cube": ["./packages/theme-gelatinous-cube/src/index.ts"],
       "@arcanumcube/theme-earth": ["./packages/theme-earth/src/index.ts"],
       "@arcanumcube/theme-artifact": ["./packages/theme-artifact/src/index.ts"],

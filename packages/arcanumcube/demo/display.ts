@@ -1,16 +1,20 @@
-import { createCubeControls } from './cube-controls.js';
+import { createCubeControls, zoomedCameraDistance } from './cube-controls.js';
+import { initialCameraFit } from '../src/camera-fit.js';
 import {
     Box3,
+    CanvasTexture,
     DirectionalLight,
     HemisphereLight,
     MathUtils,
     PerspectiveCamera,
     Scene,
+    SRGBColorSpace,
     Vector3,
     WebGLRenderer,
 } from 'three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
 import type { ThreeCubeOptions } from '@arcanumcube/arcanumcube/three';
+import type { AppearancePlugin } from '@arcanumcube/arcanumcube/plugin';
 import type { Twist } from '@arcanumcube/core';
 import type { WebGPURenderer } from 'three/webgpu';
 import type { createGlowPipeline } from '@arcanumcube/plugin-effect-glow';
@@ -21,6 +25,54 @@ import { smoothstep } from '../src/animation-options.js';
 type Backend = WebGLRenderer | WebGPURenderer;
 const resetDistance = [4, 5] as const;
 const demoResetAnimation = resetExplosion({ distance: resetDistance });
+
+// Only the demo knows that its Crystal background stays still. Observe actual
+// cube frames (including previews, resets and continuous effects) without
+// requesting continuous animation from the library.
+function crystalRedraw() {
+    let dirty = true;
+    function invalidate() {
+        dirty = true;
+        return undefined;
+    }
+    const plugin: AppearancePlugin = {
+        kind: 'appearance',
+        id: 'demo-crystal-redraw',
+        apiVersion: 1,
+        prepare: () => ({ animations: [{ sample: invalidate }] }),
+    };
+    return {
+        plugin,
+        invalidate,
+        consume() {
+            const changed = dirty;
+            dirty = false;
+            return changed;
+        },
+    };
+}
+
+// The refraction pass can sample the scene background, which stays fixed during camera and cube motion.
+function crystalBackground(canvas: HTMLCanvasElement) {
+    const background = canvas.ownerDocument.createElement('canvas');
+    const { width, height } = canvas;
+    background.width = width;
+    background.height = height;
+    const context = background.getContext('2d')!;
+    context.fillStyle = '#000';
+    context.fillRect(0, 0, width, height);
+    const title = 'Arcanum Cube';
+    context.font = 'bold 100px sans-serif';
+    const fontSize = Math.min((width * 90) / context.measureText(title).width, height * 0.25);
+    context.font = `bold ${fontSize}px sans-serif`;
+    context.textAlign = 'center';
+    context.fillStyle = '#fff';
+    const { actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(title);
+    context.fillText(title, width / 2, (height + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2);
+    const texture = new CanvasTexture(background);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+}
 
 export async function createDisplay(
     container: HTMLElement,
@@ -62,7 +114,10 @@ export async function createDisplay(
             } else {
                 backend = new WebGLRenderer({ canvas, alpha: true, antialias: true });
             }
-            cube = new ArcanumCube({ ...options, plugins: [...(options.plugins ?? []), demoResetAnimation], compute });
+            const redraw = options.theme?.id === 'crystal' ? crystalRedraw() : undefined;
+            const plugins = [...(options.plugins ?? []), demoResetAnimation];
+            if (redraw) plugins.push(redraw.plugin);
+            cube = new ArcanumCube({ ...options, plugins, compute });
             await cube.init();
             if (initialTwists.length) await cube.twist(initialTwists, { durationMs: 0 });
             display = await makeDisplay(
@@ -71,6 +126,7 @@ export async function createDisplay(
                 backend,
                 cube,
                 options,
+                redraw,
                 shadowMap && !options.wireframe,
                 glow?.createGlowPipeline,
             );
@@ -100,6 +156,7 @@ async function makeDisplay(
     backend: Backend,
     cube: ArcanumCube,
     options: ThreeCubeOptions,
+    redraw: ReturnType<typeof crystalRedraw> | undefined,
     shadows: boolean,
     createPipeline?: typeof createGlowPipeline,
 ) {
@@ -135,9 +192,16 @@ async function makeDisplay(
         distance,
         options.onError,
     );
+    const initialFit = initialCameraFit(cube.object, distance);
+    let fittedDistance = distance;
+    if (redraw) {
+        controls.addEventListener('change', redraw.invalidate);
+        canvas.addEventListener('webglcontextrestored', redraw.invalidate);
+    }
     let width = 0;
     let height = 0;
     let ratio = 0;
+    let background: CanvasTexture | undefined;
     let frame: number | undefined;
 
     let disposed = false;
@@ -150,7 +214,7 @@ async function makeDisplay(
               azimuth: number;
               tilt: number;
               distanceScale: number;
-              minDistance: number;
+              minDistanceScale: number;
               alignWithCube?: boolean;
           }
         | undefined;
@@ -182,19 +246,33 @@ async function makeDisplay(
                 motion.finish(true);
             }
         }
-        if (!overviewView) return;
+        const currentDistance = zoomedCameraDistance(
+            camera.zoom,
+            distance,
+            fittedDistance,
+            initialFit.radius,
+            controls,
+        );
+        if (!overviewView) {
+            camera.position.z = currentDistance;
+            return;
+        }
         const {
             radius,
             azimuth: targetAzimuth,
             tilt: targetTilt,
             distanceScale,
-            minDistance,
+            minDistanceScale,
             alignWithCube,
         } = overviewView;
         const halfVertical = Math.atan(Math.tan(MathUtils.degToRad(camera.fov / 2)) / camera.zoom);
         const halfHorizontal = Math.atan(Math.tan(halfVertical) * camera.aspect);
         const fit = radius / Math.sin(Math.min(halfVertical, halfHorizontal) * margin);
-        const orbitDistance = MathUtils.lerp(distance, Math.max(minDistance, fit * distanceScale), overview);
+        const orbitDistance = MathUtils.lerp(
+            currentDistance,
+            Math.max(currentDistance * minDistanceScale, fit * distanceScale),
+            overview,
+        );
         let tilt = targetTilt * overview;
         const azimuth = targetAzimuth * overview;
         camera.up.set(0, 1, 0);
@@ -212,7 +290,7 @@ async function makeDisplay(
             .addScaledVector(camera.up, Math.sin(tilt) * orbitDistance)
             .addScaledVector(orbitForward, Math.cos(azimuth) * horizontalDistance);
         camera.lookAt(center);
-        const far = overview === 0 ? 100 : Math.max(100, orbitDistance + radius + 1);
+        const far = Math.max(100, orbitDistance + radius + 1);
         if (camera.far !== far) {
             camera.far = far;
             camera.updateProjectionMatrix();
@@ -229,13 +307,22 @@ async function makeDisplay(
             ratio = scale;
             backend.setPixelRatio(ratio);
             backend.setSize(width, height, false);
+            if (redraw) {
+                background?.dispose();
+                background = crystalBackground(canvas);
+                scene.background = background;
+                redraw.invalidate();
+            }
             postProcessing?.setSize(width, height, ratio);
             camera.aspect = width / height;
+            fittedDistance = initialFit.distance(camera);
+            camera.far = Math.max(100, fittedDistance + initialFit.radius + 1);
             camera.updateProjectionMatrix();
         }
 
         updateCamera(time);
         cube.update(time, camera);
+        if (redraw && !redraw.consume() && !overviewView) return;
         if (postProcessing) postProcessing.render();
         else backend.render(scene, camera);
     }
@@ -281,7 +368,7 @@ async function makeDisplay(
                 azimuth: overviewAzimuth,
                 tilt: overviewTilt,
                 distanceScale: resetDistanceScale,
-                minDistance: distance,
+                minDistanceScale: 1,
             };
             if (await animateCamera(1, overviewDurationMs)) await cube.reset();
         } finally {
@@ -309,7 +396,7 @@ async function makeDisplay(
                     azimuth: introAzimuth,
                     tilt: introTilt,
                     distanceScale: 1,
-                    minDistance: distance * introDistanceScale,
+                    minDistanceScale: introDistanceScale,
                     alignWithCube: true,
                 };
                 overview = 1;
@@ -332,11 +419,16 @@ async function makeDisplay(
             cameraMotion?.finish(false);
             cameraMotion = undefined;
             if (frame !== undefined) cancelAnimationFrame(frame);
+            if (redraw) {
+                controls.removeEventListener('change', redraw.invalidate);
+                canvas.removeEventListener('webglcontextrestored', redraw.invalidate);
+            }
             disposeControls();
             try {
                 postProcessing?.dispose();
             } finally {
                 try {
+                    background?.dispose();
                     light.shadow.dispose();
                     cube.dispose();
                 } finally {

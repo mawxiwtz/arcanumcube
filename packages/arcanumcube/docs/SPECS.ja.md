@@ -96,6 +96,8 @@ if (session) {
 
 Three.js レンダラーの初期化後、`cube.view.pick(raycaster)` は対象のピース、論理面、ワールド座標の `point`、キューブ座標の `localPoint` と `normal`、ピース座標の `piecePoint` と `pieceNormal` を返します。隙間での補完判定では `intersection` がありません。`getBounds(target)` はキューブ座標の境界、`getWorldMatrix(target)` はキューブからワールド、`getPieceMatrix(id, target)` はピースからキューブへの変換をコピーします。組み込み表示では `canvas` と `camera` も取得できます。TypeScript で直接使う場合は `@types/three` を導入し、`@arcanumcube/arcanumcube/view`、`/three` または `@arcanumcube/control` の型を読み込んでください。
 
+デモと組み込みの WebGL・WebGPU 表示では、初期姿勢のキューブの投影幅が Canvas 幅の 75% を超える場合に、75% になるまでカメラを後退させます。Canvas のサイズ変更時も初期姿勢を基準に再計算します。回転やズーム操作中に幅を制限することはありません。外部の Three.js シーンのカメラは変更しません。
+
 `cube.contacts.set(id, { pieceId, position, normal, pressure, pointerType })` で接触を登録します。位置と法線はピース座標の3要素の配列で、筆圧の変更中も同じ位置配列を使います。`delete(id)` と `clear()` で解除します。
 
 ## 外観の適用順

@@ -138,6 +138,8 @@ To view the cube from any angle, add camera controls such as `OrbitControls` fro
 
 ### 4. Apply a theme
 
+Append `?theme=crystal` to the demo URL to try the [Crystal glass theme](packages/theme-crystal/README.md).
+
 Install `@arcanumcube/theme-earth` and apply **The Earth** to the cube.
 
 ```sh

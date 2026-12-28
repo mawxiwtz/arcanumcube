@@ -162,6 +162,7 @@ Confirm the response is `200 OK` with `Cache-Control: no-cache`. The app checks 
 - [plugin-skin-gold](../packages/plugin-skin-gold/docs/SPECS.md)
 - [theme-earth](../packages/theme-earth/docs/SPECS.md)
 - [theme-real](../packages/theme-real/docs/SPECS.md)
+- [theme-crystal](../packages/theme-crystal/docs/SPECS.md)
 - [theme-gelatinous-cube](../packages/theme-gelatinous-cube/docs/SPECS.md)
 - [theme-clay](../packages/theme-clay/docs/SPECS.md)
 - [theme-fabric](../packages/theme-fabric/docs/SPECS.md)

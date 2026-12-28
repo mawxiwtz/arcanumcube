@@ -96,6 +96,8 @@ if (session) {
 
 After Three.js renderer initialization, `cube.view.pick(raycaster)` returns the piece, logical face, world-space `point`, cube-space `localPoint` and `normal`, and piece-space `piecePoint` and `pieceNormal`. A fallback hit through a gap has no `intersection`. Use `getBounds(target)` for cube-space bounds, `getWorldMatrix(target)` for the cube-to-world transform and `getPieceMatrix(id, target)` for the piece-to-cube transform. Built-in renderers also supply `canvas` and `camera`. For these queries in TypeScript, install `@types/three` and include types from `@arcanumcube/arcanumcube/view`, `/three` or `@arcanumcube/control`.
 
+In the demo and built-in WebGL and WebGPU views, the camera moves back if the initial pose would span more than 75% of the canvas width. Resizing recalculates this fit from the initial pose. Rotation and zoom can exceed 75%. Cameras in external Three.js scenes remain under application control.
+
 Use `cube.contacts.set(id, { pieceId, position, normal, pressure, pointerType })` with piece-space triples. Keep the position array stable during pressure changes. Remove contacts with `delete(id)` or `clear()`.
 
 ## Plugin API version 1

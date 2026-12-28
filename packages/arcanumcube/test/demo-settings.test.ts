@@ -68,7 +68,7 @@ test('saved demo settings restore known values and remove obsolete settings', ()
 });
 
 test('theme URL accepts every demo theme independently of the initial moves', () => {
-    for (const theme of ['earth', 'real', 'gelatinous-cube', 'default', 'clay', 'fabric', 'artifact'])
+    for (const theme of ['earth', 'real', 'crystal', 'gelatinous-cube', 'default', 'clay', 'fabric', 'artifact'])
         equal(initialTheme('?initial=R&theme=' + theme), theme);
     equal(initialTheme('?initial=U'), null);
     equal(initialTheme('?theme=unknown'), undefined);

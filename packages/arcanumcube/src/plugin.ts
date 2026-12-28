@@ -139,6 +139,8 @@ export interface PieceAnimationPlugin extends PluginManifest<'animation', string
 }
 
 export interface ModelContext {
+    /** The view will replace visible materials with wireframe materials. */
+    readonly wireframe?: boolean;
     readonly skin?: Skin;
     readonly dimensions?: CubeGeometryOptions;
     readonly pieceSpacing?: number;

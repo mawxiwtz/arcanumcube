@@ -8,6 +8,7 @@ const aliases = {
     '@arcanumcube/arcanumcube/three-pose': path('./packages/arcanumcube/src/three-pose.ts'),
     '@arcanumcube/plugin-solver-twistcost': path('./packages/plugin-solver-twistcost/src/index.ts'),
     '@arcanumcube/theme-real': path('./packages/theme-real/src/index.ts'),
+    '@arcanumcube/theme-crystal': path('./packages/theme-crystal/src/index.ts'),
     '@arcanumcube/theme-gelatinous-cube': path('./packages/theme-gelatinous-cube/src/index.ts'),
     '@arcanumcube/theme-earth': path('./packages/theme-earth/src/index.ts'),
     '@arcanumcube/theme-artifact': path('./packages/theme-artifact/src/index.ts'),

@@ -87,10 +87,11 @@ renderer.render(scene, camera);
 $ npm install @arcanumcube/control
 ```
 
-````diff
+```diff
   import * as THREE from 'three';
   import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
 + import { CubeControls } from '@arcanumcube/control';
+```
 
 ```diff
   const cube = new ArcanumCube();
@@ -104,7 +105,7 @@ $ npm install @arcanumcube/control
 +     cube.update(time);
 +     renderer.render(scene, camera);
 + });
-````
+```
 
 ### 3. カメラ操作と連動させる
 
@@ -136,6 +137,8 @@ $ npm install @arcanumcube/control
 ```
 
 ### 4. テーマを適用する
+
+[Crystal](packages/theme-crystal/README.ja.md) のガラス表現は、デモの URL に `?theme=crystal` を付けると確認できます。
 
 "The Earth"テーマのパッケージをインストールして適用します。
 

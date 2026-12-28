@@ -190,6 +190,7 @@ export function createThreeObjectView(
             pieceSpacing = spacing;
             setPose = createGroupPose(spacing, applyEffects);
             const builder = (await definition.prepare({
+                wireframe: context.wireframeColor !== undefined,
                 skin,
                 geometry,
                 dimensions,

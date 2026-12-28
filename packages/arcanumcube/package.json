@@ -1,7 +1,7 @@
 {
   "name": "@arcanumcube/arcanumcube",
   "version": "0.1.0",
-  "description": "Extensible Arcanum Cube rendering and animation",
+  "description": "Arcanum Cube is a 3D cube puzzle module written in TypeScript",
   "type": "module",
   "license": "MIT",
   "keywords": [

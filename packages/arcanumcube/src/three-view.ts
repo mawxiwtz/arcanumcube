@@ -3,6 +3,7 @@ import type { Renderer, RendererContext } from './plugin.js';
 import type { ThreeCompute } from './three-effect-context.js';
 import { ArcanumCubeObject, createThreeObjectView } from './three-object-view.js';
 import type { ThreeOptions } from './three-options.js';
+import { initialCameraFit } from './camera-fit.js';
 
 export interface ThreeBackend {
     setSize(width: number, height: number, updateStyle?: boolean): void;
@@ -36,9 +37,11 @@ export async function createThreeView(
     let height = 0;
     let pixelRatio = 0;
     const viewRotation = new THREE.Euler(0, 0, 0, 'YXZ');
+    let initialFit: ReturnType<typeof initialCameraFit> | undefined;
 
     let sizeDirty = true;
     function draw() {
+        root.quaternion.setFromEuler(viewRotation.set(-elevation, angle, 0)).invert();
         const nextWidth = sizeDirty ? Math.max(1, canvas.clientWidth) : width;
         const nextHeight = sizeDirty ? Math.max(1, canvas.clientHeight) : height;
         sizeDirty = false;
@@ -50,9 +53,11 @@ export async function createThreeView(
             backend.setPixelRatio(pixelRatio);
             backend.setSize(width, height, false);
             camera.aspect = width / height;
+            initialFit ??= initialCameraFit(root, cameraDistance);
+            camera.position.z = initialFit.distance(camera);
+            camera.far = Math.max(100, camera.position.z + initialFit.radius + 1);
             camera.updateProjectionMatrix();
         }
-        root.quaternion.setFromEuler(viewRotation.set(-elevation, angle, 0)).invert();
         root.updateMatrixWorld(true);
 
         camera.updateMatrixWorld();
