@@ -18,6 +18,7 @@ const run = (command, args, options = {}) =>
 try {
     await writeFile(join(temp, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
     const plugin = join(temp, 'third-party');
+    const { version } = JSON.parse(await readFile('packages/arcanumcube/package.json', 'utf8'));
     await mkdir(plugin);
     await writeFile(
         join(plugin, 'package.json'),
@@ -26,7 +27,7 @@ try {
             version: '1.0.0',
             type: 'module',
             exports: './index.js',
-            peerDependencies: { '@arcanumcube/arcanumcube': '^0.1.0' },
+            peerDependencies: { '@arcanumcube/arcanumcube': '^' + version },
         }),
     );
     await writeFile(
@@ -55,6 +56,8 @@ try {
     for (const [index, dir] of packages.entries()) {
         const pack = packs[index];
         const manifest = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8'));
+        const source = JSON.parse(await readFile(join(workspaces[index], 'package.json'), 'utf8'));
+        assert.equal(pack.version, source.version, pack.name);
         const files = new Set(pack.files.map(({ path }) => path));
         assert.deepEqual(manifest.exports['.'], { types: './types/index.d.ts', import: './esm/index.js' });
         assert.equal(manifest.main, manifest.exports['.'].import);
@@ -191,7 +194,7 @@ try {
             const sandbox = createContext({ AbortController, performance, console, atob, URL, document });
             const globals = Object.keys(sandbox);
             const load = async (pkg) => {
-                const base = 'https://cdn.example/npm/@arcanumcube/' + pkg + '@0.1.0';
+                const base = 'https://cdn.example/npm/@arcanumcube/' + pkg + '@${version}';
                 document.currentScript = { src: base + (minified ? '' : '/index.umd.js') };
                 const url = umdUrl('@arcanumcube/' + pkg, minified);
                 runInContext(await readFile(url, 'utf8'), sandbox, {
@@ -214,7 +217,7 @@ try {
             assert.equal(typeof api.CubeControls, 'function');
             const solver = api.twistCostSolver();
             for (const path of [solver.moduleUrl, solver.configuration.weightsUrl])
-                assert.ok(path.startsWith('https://cdn.example/npm/@arcanumcube/plugin-solver-twistcost@0.1.0/assets/'));
+                assert.ok(path.startsWith('https://cdn.example/npm/@arcanumcube/plugin-solver-twistcost@${version}/assets/'));
             const testCube = new api.ArcanumCube({ renderer: plugin });
             await testCube.init();
             assert.equal(testCube.render(), new api.ArcanumCubeCore().getStickerColors().join(''));

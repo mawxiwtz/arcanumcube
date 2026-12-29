@@ -13,9 +13,9 @@ export function createLightningCompute(compute: ThreeCompute): CreateLightningCo
         geometry.setAttribute('lightningAxes', axes);
         geometry.setAttribute('lightningNoise', noise);
         geometry.setAttribute('lightningOffsets', offsets);
-        const axesBuffer = storage(axes, 'vec4', capacity).toReadOnly();
-        const noiseBuffer = storage(noise, 'vec4', capacity).toReadOnly();
-        const output = storage(offsets, 'vec4', capacity);
+        const axesBuffer = storage(axes, 'vec4').toReadOnly();
+        const noiseBuffer = storage(noise, 'vec4').toReadOnly();
+        const output = storage(offsets, 'vec4');
         const sample = (key: Node<'float'>, time: Node<'float'>) => {
             const tick = time.floor();
             const t = time.fract();
@@ -37,9 +37,7 @@ export function createLightningCompute(compute: ThreeCompute): CreateLightningCo
             side: DoubleSide,
             forceSinglePass: true,
         });
-        material.positionNode = positionLocal.add(
-            storage(offsets, 'vec4', capacity).toReadOnly().element(vertexIndex).xyz,
-        );
+        material.positionNode = positionLocal.add(storage(offsets, 'vec4').toReadOnly().element(vertexIndex).xyz);
         return {
             material,
             axes,

@@ -1,6 +1,6 @@
 {
   "name": "@arcanumcube/plugin-solver-twistcost",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Fixed-model WebGPU and CPU solver for Arcanum Cube",
   "type": "module",
   "license": "MIT",
@@ -31,7 +31,7 @@
     "./esm": "./dist/esm/index.min.js"
   },
   "peerDependencies": {
-    "@arcanumcube/arcanumcube": "^0.1.0"
+    "@arcanumcube/arcanumcube": "^0.2.0"
   },
   "jsdelivr": "./dist/index.umd.min.js",
   "unpkg": "./dist/index.umd.min.js"

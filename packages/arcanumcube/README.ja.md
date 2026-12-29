@@ -66,17 +66,17 @@ function frame(timeMs: number) {
 
 ## CDN での利用
 
-Three.js は配布物に含めていません。利用者が互換性を確認したバージョンを選び、すべての Three.js の URL を同じバージョンに揃えてください。以下は 0.187.0 を使う例です。最初に import map を置き、その後に UMD または ESM のどちらか一方を追加します。マップの `@arcanumcube/core` は ESM で使います。
+Three.js は配布物に含めていません。利用者が互換性を確認したバージョンを選び、すべての Three.js の URL を同じバージョンに揃えてください。以下は 0.188.0 を使う例です。最初に import map を置き、その後に UMD または ESM のどちらか一方を追加します。マップの `@arcanumcube/core` は ESM で使います。
 
 ```html
 <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-            "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.1.0/esm/index.min.js"
+            "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+            "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
+            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.2.0/esm/index.min.js"
         }
     }
 </script>
@@ -88,9 +88,9 @@ Three.js は配布物に含めていません。利用者が互換性を確認�
 jsDelivr ではパッケージ名とバージョンだけを指定すると `index.umd.min.js` を読み込みます。デバッグ時は末尾に `/index.umd.js` を付けます。core、本体、control や拡張の順に読み込みます。通常は `cube.init()` が Three.js の読み込みを待ちます。初期化後に拡張を追加する場合は、利用前に `await ARCANUMCUBE.ready()` を呼びます。core 単体の `new ARCANUMCUBE.ArcanumCubeCore()` は同期的に使えます。
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.1.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.1.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.1.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.2.0"></script>
 <script>
     (async function () {
         const cube = new ARCANUMCUBE.ArcanumCube({ container: document.getElementById('cube') });
@@ -104,8 +104,8 @@ jsDelivr ではパッケージ名とバージョンだけを指定すると `ind
 
 ```html
 <script type="module">
-    import { ArcanumCube } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.1.0/esm/index.min.js';
-    import { CubeControls } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.1.0/esm/index.min.js';
+    import { ArcanumCube } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.2.0/esm/index.min.js';
+    import { CubeControls } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.2.0/esm/index.min.js';
 
     const cube = new ArcanumCube({ container: document.getElementById('cube') });
     await cube.init();

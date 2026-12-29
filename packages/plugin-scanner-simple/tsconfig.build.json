@@ -4,5 +4,5 @@
     "rootDir": "src",
     "outDir": "dist/types"
   },
-  "include": ["src", "../webgpu-globals.d.ts"]
+  "include": ["src"]
 }

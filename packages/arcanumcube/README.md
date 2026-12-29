@@ -66,17 +66,17 @@ To remove a cube, stop updating it and call `cube.dispose()`. The app owns devic
 
 ## Using a CDN
 
-Choose a compatible Three.js version and use it for all Three.js URLs. The packages load Three.js externally. This example uses 0.187.0. Place the import map first, then add either the UMD or ESM example below. Only ESM needs the `@arcanumcube/core` mapping.
+Choose a compatible Three.js version and use it for all Three.js URLs. The packages load Three.js externally. This example uses 0.188.0. Place the import map first, then add either the UMD or ESM example below. Only ESM needs the `@arcanumcube/core` mapping.
 
 ```html
 <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-            "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.1.0/esm/index.min.js"
+            "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+            "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+            "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
+            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.2.0/esm/index.min.js"
         }
     }
 </script>
@@ -88,9 +88,9 @@ Choose a compatible Three.js version and use it for all Three.js URLs. The packa
 The versioned jsDelivr URL selects `index.umd.min.js`. Append `/index.umd.js` for debugging. Load core, the display library, then controls and extensions. `cube.init()` waits for Three.js. If you add extensions after initialization, call `await ARCANUMCUBE.ready()` before using them. Core alone supports synchronous `new ARCANUMCUBE.ArcanumCubeCore()`.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.1.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.1.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.1.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.2.0"></script>
 <script>
     (async function () {
         const cube = new ARCANUMCUBE.ArcanumCube({ container: document.getElementById('cube') });
@@ -104,8 +104,8 @@ The versioned jsDelivr URL selects `index.umd.min.js`. Append `/index.umd.js` fo
 
 ```html
 <script type="module">
-    import { ArcanumCube } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.1.0/esm/index.min.js';
-    import { CubeControls } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.1.0/esm/index.min.js';
+    import { ArcanumCube } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.2.0/esm/index.min.js';
+    import { CubeControls } from 'https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.2.0/esm/index.min.js';
 
     const cube = new ArcanumCube({ container: document.getElementById('cube') });
     await cube.init();

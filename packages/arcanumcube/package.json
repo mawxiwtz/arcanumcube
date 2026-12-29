@@ -1,6 +1,6 @@
 {
   "name": "@arcanumcube/arcanumcube",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Arcanum Cube is a 3D cube puzzle module written in TypeScript",
   "type": "module",
   "license": "MIT",
@@ -68,7 +68,7 @@
     "./esm": "./dist/esm/index.min.js"
   },
   "dependencies": {
-    "@arcanumcube/core": "^0.1.0"
+    "@arcanumcube/core": "^0.2.0"
   },
   "peerDependencies": {
     "three": "*"

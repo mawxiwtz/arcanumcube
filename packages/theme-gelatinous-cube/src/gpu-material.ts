@@ -55,8 +55,8 @@ export function createGelMaterial(
     });
     material.envMap = envMap ?? null;
     material.envMapIntensity = envMapIntensity;
-    const positions = storage(solver.position, 'vec4', solver.position.count).toReadOnly();
-    const poses = storage(solver.poses, 'vec4', solver.poses.count).toReadOnly();
+    const positions = storage(solver.position, 'vec4').toReadOnly();
+    const poses = storage(solver.poses, 'vec4').toReadOnly();
     const grid = vec4(attribute('gelGrid', 'vec4'));
     const base = grid.x.toUint();
     const pose = grid.x

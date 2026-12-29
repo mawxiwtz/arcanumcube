@@ -8,7 +8,7 @@
 | -------- | --------- | --------- | --------- | --------- | --------- | --------- |
 | RGB      | `#FFF5E2` | `#8CE8BB` | `#FD9B9D` | `#FFDF94` | `#83C7FF` | `#FFB986` |
 
-The renderer creates materials from these colors. The npm build supports ESM, with the host ^0.1.0 declared as a peer. The plugin has no runtime imports. Browser ESM is `esm/index.min.js`. The script-tag build is `index.umd.min.js` and exposes `ARCANUMCUBE.pastelSkin`.
+The renderer creates materials from these colors. The npm build supports ESM, with the host ^0.2.0 declared as a peer. The plugin has no runtime imports. Browser ESM is `esm/index.min.js`. The script-tag build is `index.umd.min.js` and exposes `ARCANUMCUBE.pastelSkin`.
 
 ## Usage
 

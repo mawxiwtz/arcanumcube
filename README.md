@@ -209,12 +209,12 @@ To load the packages from a CDN, place this import map before the module script 
 <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.1.0/esm/index.min.js",
-            "@arcanumcube/arcanumcube/three": "https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.1.0/esm/three.min.js",
-            "@arcanumcube/control": "https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.1.0/esm/index.min.js",
-            "@arcanumcube/theme-earth": "https://cdn.jsdelivr.net/npm/@arcanumcube/theme-earth@0.1.0/esm/index.min.js"
+            "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
+            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.2.0/esm/index.min.js",
+            "@arcanumcube/arcanumcube/three": "https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.2.0/esm/three.min.js",
+            "@arcanumcube/control": "https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.2.0/esm/index.min.js",
+            "@arcanumcube/theme-earth": "https://cdn.jsdelivr.net/npm/@arcanumcube/theme-earth@0.2.0/esm/index.min.js"
         }
     }
 </script>

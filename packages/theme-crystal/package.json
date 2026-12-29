@@ -1,6 +1,6 @@
 {
   "name": "@arcanumcube/theme-crystal",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ray-traced solid crystal theme for Arcanum Cube",
   "type": "module",
   "license": "MIT",
@@ -33,10 +33,10 @@
     "./esm": "./dist/esm/index.min.js"
   },
   "peerDependencies": {
-    "@arcanumcube/arcanumcube": "^0.1.0",
+    "@arcanumcube/arcanumcube": "^0.2.0",
     "three": "*"
   },
   "dependencies": {
-    "@arcanumcube/core": "^0.1.0"
+    "@arcanumcube/core": "^0.2.0"
   }
 }
