@@ -38,6 +38,32 @@ The built-in WebGL and WebGPU renderers support timed turns. For an existing Thr
 
 Custom renderers opt into timed turns and resets with `supportsAnimation: true`. The default is immediate completion. See [Render timing](docs/SPECS.md#render-timing) for idle redraws and external clocks.
 
+## Share a GPUDevice
+
+Several cubes can share your app's existing `GPUDevice`. Give each cube a dedicated canvas with `webgpu({ device, canvas })` or supply a `container` to create one automatically.
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpu } from '@arcanumcube/arcanumcube/webgpu';
+
+const cube = new ArcanumCube({
+    container: document.querySelector<HTMLElement>('#cube')!,
+    renderer: webgpu({ device: app.device }),
+    frameClock: 'external',
+});
+await cube.init();
+
+// Call this once per frame from the app's render loop.
+function frame(timeMs: number) {
+    cube.update(timeMs);
+    app.render();
+}
+```
+
+For automatic updates, omit `frameClock` and `cube.update()`. An external device cannot be combined with `allowWebGLFallback: true`.
+
+To remove a cube, stop updating it and call `cube.dispose()`. The app owns device destruction and handles `device.lost`. Recreate the cube with the replacement device after a loss.
+
 ## Using a CDN
 
 Choose a compatible Three.js version and use it for all Three.js URLs. The packages load Three.js externally. This example uses 0.187.0. Place the import map first, then add either the UMD or ESM example below. Only ESM needs the `@arcanumcube/core` mapping.

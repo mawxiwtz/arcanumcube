@@ -221,3 +221,18 @@ HTMLでCDNを利用して実行する場合は、最初に以下の通りimportm
 ```
 
 [CDN から使う場合の UMD・ESM の例](packages/arcanumcube/README.ja.md#cdn-での利用)
+
+## 既存の WebGPU アプリに組み込む
+
+アプリが取得済みの `GPUDevice` を `webgpu({ device, canvas })` に渡すと、キューブ専用の canvas に同じデバイスで描画できます。`cube.dispose()` 後もアプリはデバイスを使えます。
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpu } from '@arcanumcube/arcanumcube/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpu({ device: app.device, canvas }) });
+await cube.init();
+```
+
+アプリの描画ループに合わせる場合は[外部 GPUDevice の共有例](packages/arcanumcube/README.ja.md#外部-gpudevice-の共有)を参照してください。既存の Three.js シーンに直接配置する場合は、上の例と同様に `/three` を使います。

@@ -278,6 +278,10 @@ try {
             "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgl } from '@arcanumcube/arcanumcube/webgl'; new ArcanumCube({ renderer: webgl({ canvas: document.createElement('canvas') }) });",
         ],
         [
+            'shared-device.mts',
+            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgpu } from '@arcanumcube/arcanumcube/webgpu'; declare const device: GPUDevice; new ArcanumCube({ container: document.body, renderer: webgpu({ device }), frameClock: 'external' });",
+        ],
+        [
             'plugins.mts',
             "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgpu } from '@arcanumcube/arcanumcube/webgpu'; import { floatPieces } from '@arcanumcube/plugin-piece-float'; import { pastelSkin } from '@arcanumcube/plugin-skin-pastel'; new ArcanumCube({ plugins: [floatPieces({ amplitude: 0.05 }), pastelSkin()], renderer: webgpu({ canvas: document.createElement('canvas'), allowWebGLFallback: true }) });",
         ],
@@ -351,7 +355,7 @@ try {
     const tsc = resolve(root, 'node_modules/typescript/bin/tsc');
     for (const [lib, files] of [
         ['ES2022', ['core.mts']],
-        ['ES2022,DOM', ['display.mts', 'plugins.mts', 'presets.mts']],
+        ['ES2022,DOM', ['display.mts', 'shared-device.mts', 'plugins.mts', 'presets.mts']],
     ]) {
         run(process.execPath, [tsc, '--noEmit', '--strict', '--module', 'NodeNext', '--lib', lib, ...files], {
             stdio: 'inherit',

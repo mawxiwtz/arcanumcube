@@ -165,6 +165,8 @@ A Three.js model can implement `update({ snapshot, frame, contacts, compute, pie
 
 Use `@arcanumcube/arcanumcube/webgl` or `@arcanumcube/arcanumcube/webgpu` to select one explicitly. `webgpu({ allowWebGLFallback: true })` also permits Three.js to use its internal WebGL fallback.
 
+`webgpu({ device })` uses an existing `GPUDevice` for drawing and compute dispatched through the renderer. Each cube has its own renderer and canvas. The factory restores the app's `device.onuncapturederror` when Three.js initialization finishes. The app owns device destruction and recovery after loss. Combining `device` with `allowWebGLFallback: true` throws at factory creation. If the supplied device cannot be used, that renderer candidate fails initialization. Explicit candidate arrays still run in order.
+
 Both accept `canvas` in their factory options. When omitted, the host obtains a canvas from `canvasFactory` or creates one inside `container`. Use `autoRotate: true` in renderer options to rotate the displayed cube automatically. If WebGPU is unavailable, the default sequence attempts WebGL on a fresh canvas.
 
 The shared view at `@arcanumcube/arcanumcube/view` accepts an initialized backend with `setSize()`, `setPixelRatio()`, `render()`, and `dispose()`. The caller releases the backend if view creation fails. After successful creation, disposing the view releases the backend. TypeScript users of this subpath install `@types/three`.

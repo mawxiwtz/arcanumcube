@@ -221,3 +221,18 @@ To load the packages from a CDN, place this import map before the module script 
 ```
 
 [CDN examples for UMD and ESM](packages/arcanumcube/README.md#using-a-cdn)
+
+## Integrate with a WebGPU app
+
+Pass your app's existing `GPUDevice` to `webgpu({ device, canvas })` to render on a dedicated cube canvas. The app can continue using the device after `cube.dispose()`.
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpu } from '@arcanumcube/arcanumcube/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpu({ device: app.device, canvas }) });
+await cube.init();
+```
+
+See [Share a GPUDevice](packages/arcanumcube/README.md#share-a-gpudevice) to drive updates from your app's render loop. To place a cube directly in an existing Three.js scene, use `/three` as shown above.

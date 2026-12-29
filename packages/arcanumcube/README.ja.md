@@ -38,6 +38,32 @@ await cube.twist('R', { durationMs: 300 });
 
 独自レンダラーは `supportsAnimation: true` で回転とリセットのアニメーションに対応します。省略時は即時に反映します。[描画のタイミング](docs/SPECS.ja.md#描画のタイミング) では、待機中の描画と外部クロックも説明しています。
 
+## 外部 GPUDevice の共有
+
+アプリが取得済みの `GPUDevice` を複数のキューブで共有できます。キューブごとに専用の canvas を用意するか、上の例のように `container` を指定して自動生成します。
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpu } from '@arcanumcube/arcanumcube/webgpu';
+
+const cube = new ArcanumCube({
+    container: document.querySelector<HTMLElement>('#cube')!,
+    renderer: webgpu({ device: app.device }),
+    frameClock: 'external',
+});
+await cube.init();
+
+// アプリの描画ループから毎フレーム呼びます。
+function frame(timeMs: number) {
+    cube.update(timeMs);
+    app.render();
+}
+```
+
+自動更新する場合は `frameClock` と `cube.update()` を省略します。外部デバイスと `allowWebGLFallback: true` は併用できません。
+
+キューブを取り外すときは更新を止めて `cube.dispose()` を呼びます。デバイスの破棄と `device.lost` への対応はアプリが担当します。デバイスを再取得したら、新しいデバイスでキューブを作り直してください。
+
 ## CDN での利用
 
 Three.js は配布物に含めていません。利用者が互換性を確認したバージョンを選び、すべての Three.js の URL を同じバージョンに揃えてください。以下は 0.187.0 を使う例です。最初に import map を置き、その後に UMD または ESM のどちらか一方を追加します。マップの `@arcanumcube/core` は ESM で使います。

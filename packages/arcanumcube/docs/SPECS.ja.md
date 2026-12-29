@@ -151,6 +151,8 @@ Three.jsのモデルは `update({ snapshot, frame, contacts, compute, pieceSpaci
 
 明示的に指定する場合は `@arcanumcube/arcanumcube/webgl` または `@arcanumcube/arcanumcube/webgpu` を使います。`webgpu({ allowWebGLFallback: true })` では、Three.js 内部の WebGL フォールバックも許可します。
 
+`webgpu({ device })` に既存の `GPUDevice` を渡すと、描画とレンダラー経由の Compute にそのデバイスを使います。キューブごとにレンダラーと canvas は独立します。Three.js の初期化終了時にアプリの `device.onuncapturederror` を復元します。デバイスの破棄と消失時の再作成はアプリが担当します。`allowWebGLFallback: true` との併用はファクトリ呼び出し時にエラーになります。指定のデバイスを使用できない場合はその候補の初期化に失敗します。明示的なレンダラー候補の配列は引き続き指定順に試します。
+
 各レンダラーの設定は `webgl({ canvas })` などのファクトリ引数で渡します。描画実装は `create(context)` で初期化し、`context.getCanvas(supplied?)` から候補の canvas を取得します。
 
 `@arcanumcube/arcanumcube/view` の共通ビューには `setSize()`、`setPixelRatio()`、`render()`、`dispose()` を持つ初期化済みバックエンドを渡します。ビューの作成に失敗したら呼び出し側がバックエンドを解放します。成功後はビューがバックエンドを所有し、破棄時に解放します。このエントリーを TypeScript から使う場合は `@types/three` をインストールします。
