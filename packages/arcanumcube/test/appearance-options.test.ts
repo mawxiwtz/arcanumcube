@@ -2,7 +2,7 @@ import { inspectModel } from './inspect-model.js';
 import { equal, ok, rejects } from 'node:assert/strict';
 import { test } from 'node:test';
 import { Mesh, MeshStandardMaterial, Vector3 } from 'three';
-import { ArcanumCube } from '../src/three.js';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { defaultTheme } from '../src/default-theme.js';
 import { gelatinousCubeTheme } from '../../theme-gelatinous-cube/src/index.js';
 import { realTheme } from '../../theme-real/src/index.js';

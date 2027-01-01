@@ -7,10 +7,11 @@
 Use `artifactTheme()` from `@arcanumcube/theme-artifact` to display weathered black metal, gold engravings, and six plated runes. The body and runes use the theme options `skin.bodyColor` and `skin.stickerColors`. The default body color is black. Enable the Glow plugin to light the rune shapes.
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { artifactTheme } from '@arcanumcube/theme-artifact';
 
-const cube = new ArcanumCube({ container, theme: artifactTheme() });
+const cube = new ArcanumCube({ renderer: threeRenderer(), container, theme: artifactTheme() });
 ```
 
 | Option                                                        | Default                     | Purpose                                            |
@@ -45,4 +46,18 @@ const theme = artifactTheme({
         sticker: { envMapUrl, metalness: 0.72, roughness: 1 },
     },
 });
+```
+
+## Native WebGPU
+
+Use these imports to render without Three.js. The native model draws the textured metal shell, its relief, gold trim and six runes. It uses `createImageBitmap` and `OffscreenCanvas` to decode maps.
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
+import { artifactTheme } from '@arcanumcube/theme-artifact/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ canvas }), theme: artifactTheme() });
+await cube.init();
 ```

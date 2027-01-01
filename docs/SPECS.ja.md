@@ -22,6 +22,8 @@
 
 ## 表示とプラグイン
 
+デモの **Three** は Three.js の WebGPU を優先し、初期化できない場合は WebGL を使います。**WebGPU** はネイティブ WebGPU 専用です。0.3.0 から `renderer` の指定が必須です。
+
 `init()` は指定順にレンダラーを試します。`container` 用に生成した canvas は本体が管理し、外部から渡した canvas は呼び出し側が管理します。`dispose()` で処理を停止してリソースを解放します。
 
 `renderer` に描画候補、`theme` にテーマ、`plugins` に skin、geometry、model、appearance、animation、effect を登録します。解法は `solver`、画像認識は `scanner` で選びます。
@@ -43,7 +45,7 @@ Real テーマは本体と中心軸のメッシュをパラメトリックに生
 | `frameClock: 'external'`           | アプリ側が `cube.update(timeMs)` で時刻を供給します。省略時はブラウザーの `requestAnimationFrame` を利用します。 |
 | `CubeControls.enabled`             | ユーザーによる層の操作を切り替えます。                                                                           |
 
-組み込み WebGL・WebGPU と外部シーン用の `/three` はアニメーションに対応します。`/three` は外部クロックを使います。[表示パッケージの仕様](../packages/arcanumcube/docs/SPECS.ja.md#描画のタイミング) と [独自レンダラーの実装例](README.plugins.ja.md#描画のタイミング) も参照してください。
+各レンダラーはアニメーションに対応し、`mode: 'external'` で外部クロックを使います。[表示パッケージの仕様](../packages/arcanumcube/docs/SPECS.ja.md#描画のタイミング) と [独自レンダラーの実装例](README.plugins.ja.md#描画のタイミング) も参照してください。
 
 ## 操作の規則
 
@@ -80,7 +82,7 @@ cube.dispose();
 
 ダイアログでは **Renderer**、**WebGPU Support**、**Wireframe**、**Shadow Map**、**Enable Momentum**、**Solver**、**Shortened Solution**、**Allow Double Twist in Solution**、**Theme**、**Plugins** の順に表示します。Plugins の一覧は枠内で縦にスクロールできます。最下部にはバージョン、**Save**、**OK** を表示します。
 
-Renderer の既定値は **Auto**、Solver は **Kociemba**、Theme は **Default** です。Wireframe、Shadow Map、すべてのプラグインは既定でオフです。Enable Momentum は既定でオンで、視点操作に慣性を加えます。Shadow Map をオンにすると WebGL と WebGPU でキューブのパーツ同士が影を落とします。Wireframe の使用中は設定を保持したまま影の描画を省略します。Shortened Solution は既定でオン、Allow Double Twist in Solution は既定でオフです。後者は短縮がオンのときに操作できます。**OK** は現在のセッションに適用し、**Save** は同じ端末での次回起動用に保存します。
+Renderer の既定値は **Three**、Solver は **Kociemba**、Theme は **Default** です。Wireframe、Shadow Map、すべてのプラグインは既定でオフです。Enable Momentum は既定でオンで、視点操作に慣性を加えます。Shadow Map をオンにすると WebGL と WebGPU でキューブのパーツ同士が影を落とします。Wireframe の使用中は設定を保持したまま影の描画を省略します。Shortened Solution は既定でオン、Allow Double Twist in Solution は既定でオフです。後者は短縮がオンのときに操作できます。**OK** は現在のセッションに適用し、**Save** は同じ端末での次回起動用に保存します。
 
 **Solve** は短縮がオンのときに短縮後と元の手順を表示します。Play と Step は、短縮がオンなら短縮後、オフなら元の手順を使います。**Scramble** は90度回転を25手生成します。ダブルツイストの設定は解の短縮に適用します。
 

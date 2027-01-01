@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { cp, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -137,18 +138,19 @@ try {
             assert.deepEqual(scanner.toStickerColors(colors), colors);
         }
         {
-            const { webgl } = await import(display + '/webgl');
-            const { webgpu } = await import(display + '/webgpu');
-            const { createThreeView } = await import(display + '/view');
-            assert.equal(webgl().id, 'webgl');
-            assert.equal(webgpu().id, 'webgpu');
+            const { threeRenderer, createThreeView } = await import(display + '/three');
+            const { webgpuRenderer } = await import(display + '/webgpu');
+            const { threeWebgpuRenderer } = await import(display + '/three-webgpu');
+assert.equal(threeWebgpuRenderer().id,'three-webgpu');
+            assert.equal(threeRenderer().id, 'three');
+            assert.equal(webgpuRenderer().id, 'webgpu');
             assert.equal(typeof createThreeView, 'function');
         }
         {
-            const { ArcanumCube: SceneCube, ArcanumCubeObject } = await import(display + '/three');
-            const cube = new SceneCube();
-            assert.ok(cube.object instanceof ArcanumCubeObject);
+            const { threeRenderer, ArcanumCubeObject } = await import(display + '/three');
+            const cube = new ArcanumCube({renderer:threeRenderer({mode:'external'})});
             await cube.init();
+            assert.ok(cube.view.object instanceof ArcanumCubeObject);
             await cube.twist('R');
             assert.equal(cube.getHistory()[0], 'R');
             cube.dispose();
@@ -232,15 +234,15 @@ try {
         ]) {
             const { skin: realSkin, models } = realTheme().prepare();
             const realBuilder = models[0].prepare({ skin: realSkin, signal: new AbortController().signal });
-            assert.equal(realBuilder.build(new ArcanumCubeCore().snapshot()).root.children.length, 27);
+            assert.equal(realBuilder.build(new ArcanumCubeCore().snapshot()).length, 81);
             realBuilder.dispose();
         }
         {
-            const { ArcanumCube: SceneCube } = await import(display + '/three');
+            const {threeRenderer} = await import(display + '/three');
             const { clayTheme } = await import(clayPackage);
-            const cube = new SceneCube({ theme: clayTheme({ geometry: { sticker: { cornerRadius: 0.08 } } }) });
+            const cube = new ArcanumCube({renderer:threeRenderer({mode:'external'}), theme: clayTheme({ geometry: { sticker: { cornerRadius: 0.08 } } }) });
             await cube.init();
-            const { CubeControls } = await import('@arcanumcube/control');
+            const { CubeControls } = await import('@arcanumcube/control/three');
             const { PerspectiveCamera, Box3 } = await import('three');
             assert.ok(!cube.view.getBounds(new Box3()).isEmpty());
             const controls = new CubeControls({ cubes: [cube], camera: new PerspectiveCamera(), canvas: {}, autoConnect: false });
@@ -278,19 +280,19 @@ try {
         ['core.mts', "import { ArcanumCubeCore } from '@arcanumcube/core'; new ArcanumCubeCore().twist('R');"],
         [
             'display.mts',
-            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgl } from '@arcanumcube/arcanumcube/webgl'; new ArcanumCube({ renderer: webgl({ canvas: document.createElement('canvas') }) });",
+            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { threeRenderer } from '@arcanumcube/arcanumcube/three'; new ArcanumCube({ renderer: threeRenderer({ canvas: document.createElement('canvas') }) });",
         ],
         [
             'shared-device.mts',
-            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgpu } from '@arcanumcube/arcanumcube/webgpu'; declare const device: GPUDevice; new ArcanumCube({ container: document.body, renderer: webgpu({ device }), frameClock: 'external' });",
+            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu'; declare const device: GPUDevice; new ArcanumCube({ container: document.body, renderer: webgpuRenderer({ device }), frameClock: 'external' });",
         ],
         [
             'plugins.mts',
-            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgpu } from '@arcanumcube/arcanumcube/webgpu'; import { floatPieces } from '@arcanumcube/plugin-piece-float'; import { pastelSkin } from '@arcanumcube/plugin-skin-pastel'; new ArcanumCube({ plugins: [floatPieces({ amplitude: 0.05 }), pastelSkin()], renderer: webgpu({ canvas: document.createElement('canvas'), allowWebGLFallback: true }) });",
+            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu'; import { floatPieces } from '@arcanumcube/plugin-piece-float'; import { pastelSkin } from '@arcanumcube/plugin-skin-pastel'; new ArcanumCube({ plugins: [floatPieces({ amplitude: 0.05 }), pastelSkin()], renderer: webgpuRenderer({ canvas: document.createElement('canvas') }) });",
         ],
         [
             'presets.mts',
-            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { realTheme } from '@arcanumcube/theme-real'; import { lightningEffect } from '@arcanumcube/plugin-effect-lightning'; new ArcanumCube({ container: document.body, theme: realTheme(), plugins: [lightningEffect({ geometry: { coreWidth: 0.025 } })] });",
+            "import { ArcanumCube } from '@arcanumcube/arcanumcube'; import { realTheme } from '@arcanumcube/theme-real'; import { threeRenderer } from '@arcanumcube/arcanumcube/three'; import { lightningEffect } from '@arcanumcube/plugin-effect-lightning'; new ArcanumCube({ renderer:threeRenderer(), container: document.body, theme: realTheme(), plugins: [lightningEffect({ geometry: { coreWidth: 0.025 } })] });",
         ],
     ])
         await writeFile(join(temp, name), source);
@@ -304,7 +306,25 @@ try {
             '--ignore-scripts',
             ...artifacts.map(({ filename }) => './' + filename),
         ]);
-    install(packs.filter(({ name }) => ['@arcanumcube/core', '@arcanumcube/arcanumcube'].includes(name)));
+    install(
+        packs.filter(({ name }) =>
+            [
+                '@arcanumcube/core',
+                '@arcanumcube/arcanumcube',
+                '@arcanumcube/theme-real',
+                '@arcanumcube/theme-clay',
+                '@arcanumcube/theme-fabric',
+                '@arcanumcube/theme-earth',
+                '@arcanumcube/theme-artifact',
+                '@arcanumcube/theme-crystal',
+                '@arcanumcube/theme-gelatinous-cube',
+                '@arcanumcube/plugin-effect-glow',
+                '@arcanumcube/plugin-effect-lightning',
+                '@arcanumcube/control',
+                '@arcanumcube/plugin-reset-explosion',
+            ].includes(name),
+        ),
+    );
     run(
         process.execPath,
         [
@@ -314,7 +334,12 @@ try {
         import assert from 'node:assert/strict';
         import { ArcanumCube } from '@arcanumcube/arcanumcube';
         assert.throws(() => import.meta.resolve('@moonglow/celestia-controls/core'), {code:'ERR_MODULE_NOT_FOUND'});
-        assert.throws(() => import.meta.resolve('@arcanumcube/control'), {code:'ERR_MODULE_NOT_FOUND'});
+        const {webgpuRenderer}=await import('@arcanumcube/arcanumcube/webgpu');
+        const {realTheme}=await import('@arcanumcube/theme-real');
+        const {resetExplosion}=await import('@arcanumcube/plugin-reset-explosion');
+        assert.equal(typeof (await import('@arcanumcube/control/webgpu')).CubeControls,'function');
+        const native=new ArcanumCube({renderer:webgpuRenderer(),theme:realTheme(),plugins:[resetExplosion()]});
+        native.dispose();
         assert.throws(() => import.meta.resolve('three'), {code: 'ERR_MODULE_NOT_FOUND'});
         const geometry = '@arcanumcube/arcanumcube/geometry';
         {
@@ -353,12 +378,55 @@ try {
             { stdio: 'inherit' },
         );
     }
+    const tsc = resolve(root, 'node_modules/typescript/bin/tsc');
+    await writeFile(
+        join(temp, 'native.mts'),
+        `
+        import {ArcanumCube} from '@arcanumcube/arcanumcube';
+        import {webgpuRenderer} from '@arcanumcube/arcanumcube/webgpu';
+        import {realTheme} from '@arcanumcube/theme-real';
+        import {CubeControls} from '@arcanumcube/control/webgpu';
+        import {clayTheme} from '@arcanumcube/theme-clay/webgpu';
+        import {fabricTheme} from '@arcanumcube/theme-fabric/webgpu';
+        import {earthTheme} from '@arcanumcube/theme-earth/webgpu';
+        import {resetExplosion} from '@arcanumcube/plugin-reset-explosion';
+        import {artifactTheme} from '@arcanumcube/theme-artifact/webgpu';
+        import {crystalTheme} from '@arcanumcube/theme-crystal/webgpu';
+        import {gelatinousCubeTheme} from '@arcanumcube/theme-gelatinous-cube/webgpu';
+        import {glowEffect} from '@arcanumcube/plugin-effect-glow/webgpu';
+        import {lightningEffect} from '@arcanumcube/plugin-effect-lightning/webgpu';
+        export const registry=[realTheme,clayTheme,fabricTheme,earthTheme,resetExplosion,artifactTheme,crystalTheme,gelatinousCubeTheme];
+        export const plugins=[glowEffect(),lightningEffect()];
+        declare const device: GPUDevice, pass:GPURenderPassEncoder, camera:import('@arcanumcube/arcanumcube/webgpu').WebGPUCamera;
+        const native=new ArcanumCube({renderer:webgpuRenderer({mode:'external',device,colorFormat:'bgra8unorm'}),theme:crystalTheme(),plugins});
+        await native.init();
+        native.update(0);
+        native.view.prepare({camera});
+        native.view.draw(pass);
+        native.view.getPieceMatrix(1,new Float32Array(16));
+        new CubeControls({camera,cubes:[native],canvas:document.createElement('canvas')});
+    `,
+    );
+    run(
+        process.execPath,
+        [tsc, '--noEmit', '--strict', '--module', 'NodeNext', '--lib', 'ES2022,DOM', 'native.mts', 'shared-device.mts'],
+        { stdio: 'inherit' },
+    );
+    const nativeBundle = await build({
+        absWorkingDir: temp,
+        entryPoints: ['native.mts'],
+        bundle: true,
+        platform: 'browser',
+        format: 'esm',
+        metafile: true,
+        write: false,
+    });
+    assert.ok(!Object.keys(nativeBundle.metafile.inputs).some((path) => path.includes('node_modules/three/')));
     install(packs);
     run(process.execPath, ['smoke.mjs'], { stdio: 'inherit' });
-    const tsc = resolve(root, 'node_modules/typescript/bin/tsc');
     for (const [lib, files] of [
         ['ES2022', ['core.mts']],
-        ['ES2022,DOM', ['display.mts', 'shared-device.mts', 'plugins.mts', 'presets.mts']],
+        ['ES2022,DOM', ['shared-device.mts', 'plugins.mts']],
     ]) {
         run(process.execPath, [tsc, '--noEmit', '--strict', '--module', 'NodeNext', '--lib', lib, ...files], {
             stdio: 'inherit',
@@ -372,22 +440,33 @@ try {
         join(temp, 'controls.mts'),
         `
         import { ArcanumCube } from '@arcanumcube/arcanumcube';
-        import { ArcanumCube as SceneCube } from '@arcanumcube/arcanumcube/three';
-        import { CubeControls } from '@arcanumcube/control';
+        import { threeRenderer } from '@arcanumcube/arcanumcube/three';
+        import { CubeControls } from '@arcanumcube/control/three';
         import { glowEffect } from '@arcanumcube/plugin-effect-glow';
         import { PerspectiveCamera, Raycaster } from 'three';
         const canvas = document.createElement('canvas');
-        const cube = new ArcanumCube({ container:document.body, plugins: [glowEffect()], twist:{ commitAngle:0.4 } });
+        const cube = new ArcanumCube({ renderer:threeRenderer(), container:document.body, plugins: [glowEffect()], twist:{ commitAngle:0.4 } });
         await cube.init();
         new CubeControls(cube).dispose();
         cube.view.pick(new Raycaster());
-        const sceneCube = new SceneCube();
+        const sceneCube = new ArcanumCube({renderer:threeRenderer({mode:'external'})});
         new CubeControls({ canvas, camera:new PerspectiveCamera(), cubes:[sceneCube] }).dispose();
     `,
     );
     run(
         process.execPath,
-        [tsc, '--noEmit', '--strict', '--module', 'NodeNext', '--lib', 'ES2022,DOM,DOM.Iterable', 'controls.mts'],
+        [
+            tsc,
+            '--noEmit',
+            '--strict',
+            '--module',
+            'NodeNext',
+            '--lib',
+            'ES2022,DOM,DOM.Iterable',
+            'controls.mts',
+            'display.mts',
+            'presets.mts',
+        ],
         { stdio: 'inherit' },
     );
     console.log('Packed npm, ESM types, CDN ESM, UMD, and external plugin smoke tests passed.');

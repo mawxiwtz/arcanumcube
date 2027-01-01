@@ -12,6 +12,8 @@
 
 ## デモを実行
 
+デモの **Three** は Three.js の WebGPU を優先し、初期化できない場合は WebGL を使います。**WebGPU** はネイティブ WebGPU 専用です。
+
 ```sh
 $ npm ci
 $ npm run dev
@@ -55,10 +57,11 @@ $ npm install -D @types/three
 
 ```ts
 import * as THREE from 'three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 
 /* Three.jsの初期化処理 */
-const canvas = document.querySelector('#cube');
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 new ResizeObserver(() => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)).observe(canvas);
@@ -71,9 +74,9 @@ const light = new THREE.DirectionalLight(0xffffff, 2.5);
 light.position.set(5, 8, 7);
 
 /* Arcanum Cubeオブジェクトの作成とシーンへの追加 */
-const cube = new ArcanumCube();
+const cube = new ArcanumCube({ renderer: threeRenderer({ mode: 'external' }) });
 await cube.init();
-scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+scene.add(cube.view.object, light, new THREE.AmbientLight(0xffffff, 1));
 
 /* レンダリング */
 renderer.render(scene, camera);
@@ -89,14 +92,15 @@ $ npm install @arcanumcube/control
 
 ```diff
   import * as THREE from 'three';
-  import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
-+ import { CubeControls } from '@arcanumcube/control';
+  import { ArcanumCube } from '@arcanumcube/arcanumcube';
+  import { threeRenderer } from '@arcanumcube/arcanumcube/three';
++ import { CubeControls } from '@arcanumcube/control/three';
 ```
 
 ```diff
-  const cube = new ArcanumCube();
+  const cube = new ArcanumCube({ renderer: threeRenderer({ mode: 'external' }) });
   await cube.init();
-  scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+  scene.add(cube.view.object, light, new THREE.AmbientLight(0xffffff, 1));
 
 - renderer.render(scene, camera);
 + const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
@@ -116,8 +120,9 @@ $ npm install @arcanumcube/control
   <script type="module">
       import * as THREE from 'three';
 +     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-      import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
-      import { CubeControls } from '@arcanumcube/control';
+      import { ArcanumCube } from '@arcanumcube/arcanumcube';
+  import { threeRenderer } from '@arcanumcube/arcanumcube/three';
+      import { CubeControls } from '@arcanumcube/control/three';
 ```
 
 ```diff
@@ -130,8 +135,8 @@ $ npm install @arcanumcube/control
 + orbitControls.enablePan = false;
 +
   renderer.setAnimationLoop((time) => {
--     cube.update(time);
-+     cube.update(time, camera);
+      cube.update(time);
++     cube.view.prepare(camera);
       renderer.render(scene, camera);
   });
 ```
@@ -147,17 +152,18 @@ $ npm install @arcanumcube/theme-earth
 ```
 
 ```diff
-  import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
-  import { CubeControls } from '@arcanumcube/control';
+  import { ArcanumCube } from '@arcanumcube/arcanumcube';
+  import { threeRenderer } from '@arcanumcube/arcanumcube/three';
+  import { CubeControls } from '@arcanumcube/control/three';
 + import { earthTheme } from '@arcanumcube/theme-earth';
 
-  const canvas = document.querySelector('#cube');
+  const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
 ```
 
 ```diff
-- const cube = new ArcanumCube();
+- const cube = new ArcanumCube({ renderer: threeRenderer({ mode: 'external' }) });
 + const theme = earthTheme();
-+ const cube = new ArcanumCube({ theme });
++ const cube = new ArcanumCube({ renderer: threeRenderer({ mode: 'external' }), theme });
   await cube.init();
 ```
 
@@ -166,11 +172,12 @@ $ npm install @arcanumcube/theme-earth
 ```ts
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
-import { CubeControls } from '@arcanumcube/control';
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
+import { CubeControls } from '@arcanumcube/control/three';
 import { earthTheme } from '@arcanumcube/theme-earth';
 
-const canvas = document.querySelector('#cube');
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 new ResizeObserver(() => renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)).observe(canvas);
@@ -183,9 +190,9 @@ const light = new THREE.DirectionalLight(0xffffff, 5.5);
 light.position.set(5, 8, 7);
 
 const theme = earthTheme();
-const cube = new ArcanumCube({ theme });
+const cube = new ArcanumCube({ renderer: threeRenderer({ mode: 'external' }), theme });
 await cube.init();
-scene.add(cube.object, light, new THREE.AmbientLight(0xffffff, 1));
+scene.add(cube.view.object, light, new THREE.AmbientLight(0xffffff, 1));
 
 const twistControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: true });
 canvas.addEventListener('pointerdown', (event) => {
@@ -196,7 +203,8 @@ const orbitControls = new OrbitControls(camera, canvas);
 orbitControls.enablePan = false;
 
 renderer.setAnimationLoop((time) => {
-    cube.update(time, camera);
+    cube.update(time);
+    cube.view.prepare(camera);
     renderer.render(scene, camera);
 });
 ```
@@ -210,11 +218,13 @@ HTMLでCDNを利用して実行する場合は、最初に以下の通りimportm
     {
         "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+            "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
             "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.2.0/esm/index.min.js",
-            "@arcanumcube/arcanumcube/three": "https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.2.0/esm/three.min.js",
-            "@arcanumcube/control": "https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.2.0/esm/index.min.js",
-            "@arcanumcube/theme-earth": "https://cdn.jsdelivr.net/npm/@arcanumcube/theme-earth@0.2.0/esm/index.min.js"
+            "@arcanumcube/core": "https://cdn.jsdelivr.net/npm/@arcanumcube/core@0.3.0/esm/index.min.js",
+            "@arcanumcube/arcanumcube": "https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.3.0/esm/index.js",
+            "@arcanumcube/arcanumcube/three": "https://cdn.jsdelivr.net/npm/@arcanumcube/arcanumcube@0.3.0/esm/three.js",
+            "@arcanumcube/control/three": "https://cdn.jsdelivr.net/npm/@arcanumcube/control@0.3.0/esm/three.js",
+            "@arcanumcube/theme-earth": "https://cdn.jsdelivr.net/npm/@arcanumcube/theme-earth@0.3.0/esm/index.min.js"
         }
     }
 </script>
@@ -224,14 +234,14 @@ HTMLでCDNを利用して実行する場合は、最初に以下の通りimportm
 
 ## 既存の WebGPU アプリに組み込む
 
-アプリが取得済みの `GPUDevice` を `webgpu({ device, canvas })` に渡すと、キューブ専用の canvas に同じデバイスで描画できます。`cube.dispose()` 後もアプリはデバイスを使えます。
+アプリが取得済みの `GPUDevice` を `webgpuRenderer({ device, canvas })` に渡すと、キューブ専用の canvas に同じデバイスで描画できます。`cube.dispose()` 後もアプリはデバイスを使えます。
 
 ```ts
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
-import { webgpu } from '@arcanumcube/arcanumcube/webgpu';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
-const cube = new ArcanumCube({ renderer: webgpu({ device: app.device, canvas }) });
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ device: app.device, canvas }) });
 await cube.init();
 ```
 

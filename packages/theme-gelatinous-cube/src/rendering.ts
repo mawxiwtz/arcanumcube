@@ -1,6 +1,6 @@
 import { Float32BufferAttribute, Quaternion, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
-import { toThreeGeometry } from '@arcanumcube/arcanumcube/view';
+import { toThreeGeometry } from '@arcanumcube/arcanumcube/three';
 import { createBodyMesh, createStickerMesh } from './geometry.js';
 import { latticeIndex } from './lattice.js';
 export function createBodyGeometry(...args: Parameters<typeof createBodyMesh>) {

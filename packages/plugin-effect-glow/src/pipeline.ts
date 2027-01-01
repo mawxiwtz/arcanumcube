@@ -16,6 +16,6 @@ export async function createGlowPipeline(
         const { createWebGLGlow } = await import('./webgl.js');
         return createWebGLGlow(renderer, scene, camera);
     }
-    const { createWebGPUGlow } = await import('./webgpu.js');
+    const { createWebGPUGlow } = await import('./three-webgpu.js');
     return createWebGPUGlow(renderer, scene, camera);
 }

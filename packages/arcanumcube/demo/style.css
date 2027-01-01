@@ -337,7 +337,7 @@ canvas {
     width: min(100%, 15rem);
     font-size: 0.875rem;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 0.2rem;
     padding: 0.2rem;
     border: 1px solid #46536b;
@@ -364,7 +364,7 @@ canvas {
     }
 
     .segments {
-        grid-template-columns: auto auto auto;
+        grid-template-columns: auto auto;
         font-size: 0.8125rem;
     }
 }

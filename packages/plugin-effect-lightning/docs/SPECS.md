@@ -4,13 +4,14 @@
 
 ## Usage
 
-An appearance plugin for Arcanum Cube. It adds faint surface arcs, a burst when a turn commits, and a three-second discharge when all six faces become uniform. The effect is silent. WebGPU computes the animated displacement when available. WebGL generates the same effect on the CPU.
+An appearance plugin for Arcanum Cube. It adds faint surface arcs, a burst when a turn commits, and a three-second discharge when all six faces become uniform. The effect is silent. Three.js WebGPU computes the animated displacement when available. WebGL generates the same effect on the CPU.
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { lightningEffect } from '@arcanumcube/plugin-effect-lightning';
 
-const cube = new ArcanumCube({ container, plugins: [lightningEffect()] });
+const cube = new ArcanumCube({ renderer: threeRenderer(), container, plugins: [lightningEffect()] });
 await cube.init();
 
 const customLightning = lightningEffect({
@@ -40,3 +41,17 @@ Ranges are inclusive for integer counts. The renderer draws up to 24 strokes inc
 For less frequent and more varied idle arcs, widen or raise `ambient.gapMs`, for example `[100, 300]`. Each arc in a slot draws its own wait time from the range. `ambient.count` controls the number of concurrent slots.
 
 Surface arcs can cross sticker seams diagonally or wrap around a cube edge. Each phase’s `length` sets the reach when selecting a destination, measured along the path over the surfaces.
+
+## Native WebGPU
+
+Use these imports to render without Three.js. The CPU computes arc paths and branches. WebGPU draws the cores and halos using additive blending.
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
+import { lightningEffect } from '@arcanumcube/plugin-effect-lightning/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ canvas }), plugins: [lightningEffect()] });
+await cube.init();
+```

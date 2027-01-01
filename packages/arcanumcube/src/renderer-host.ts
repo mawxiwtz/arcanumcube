@@ -13,11 +13,6 @@ import type {
 import { defaultTheme } from './default-theme.js';
 import { prepareLayer, resolveAppearance } from './appearance.js';
 import type { PreparedLayer } from './appearance.js';
-const defaultRenderers = [
-    { id: 'webgpu', load: () => import('./webgpu.js').then(({ webgpu }) => webgpu()) },
-    { id: 'webgl', load: () => import('./webgl.js').then(({ webgl }) => webgl()) },
-] as const;
-
 export async function mountRenderer({
     options,
     signal,
@@ -41,11 +36,8 @@ export async function mountRenderer({
     getSnapshot: () => CubeSnapshot;
 }) {
     const selection = options.renderer;
-    const entries: readonly RendererPlugin[] =
-        selection === undefined ? [] : 'kind' in selection ? [selection] : selection;
-    const candidates: readonly { id: string; load: () => RendererPlugin | Promise<RendererPlugin> }[] =
-        selection === undefined ? defaultRenderers : entries.map((plugin) => ({ id: plugin.id, load: () => plugin }));
-    if (candidates.length === 0) throw new Error('At least one renderer is required');
+    const entries: readonly RendererPlugin[] = 'kind' in selection ? [selection] : selection;
+    if (entries.length === 0) throw new Error('At least one renderer is required');
     for (const plugin of entries) {
         if (plugin.apiVersion !== 1 || plugin.kind !== 'renderer') {
             throw new Error(`Invalid renderer plugin: ${plugin.id}`);
@@ -67,7 +59,7 @@ export async function mountRenderer({
 
     const errors: Error[] = [];
     const canvases = new Set<HTMLCanvasElement>();
-    for (const candidate of candidates) {
+    for (const output of entries) {
         signal.throwIfAborted();
         const attempt = new AbortController();
         const abortCandidate = () => attempt.abort(signal.reason);
@@ -76,8 +68,6 @@ export async function mountRenderer({
         let ownedCanvas: HTMLCanvasElement | undefined;
         let sampling = false;
         try {
-            const output = await candidate.load();
-            signal.throwIfAborted();
             const { animations, ...appearance } = resolveAppearance(layers, output);
             let canvas: HTMLCanvasElement | undefined;
             renderer = await output.create({
@@ -113,7 +103,7 @@ export async function mountRenderer({
             renderer.render(getSnapshot(), firstFrame);
             signal.throwIfAborted();
             if (ownedCanvas) options.container?.append(ownedCanvas);
-            return { renderer, rendererId: candidate.id, ownedCanvas, animations, appearance, output };
+            return { renderer, rendererId: output.id, ownedCanvas, animations, appearance, output };
         } catch (error) {
             signal.removeEventListener('abort', abortCandidate);
             attempt.abort();
@@ -126,7 +116,7 @@ export async function mountRenderer({
             }
             if (signal.aborted || sampling) throw cause;
             errors.push(
-                new Error(`${candidate.id}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause }),
+                new Error(`${output.id}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause }),
             );
         }
     }

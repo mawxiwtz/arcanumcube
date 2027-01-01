@@ -6,7 +6,10 @@ export const defaultModel = {
     id: 'default',
     apiVersion: 1,
     format: 'three',
-    async prepare(context: ModelContext, options?: { showAxis?: boolean }): Promise<ModelBuilder<ThreeCubeModel>> {
+    async prepare(
+        context: ModelContext,
+        options?: { showAxis?: boolean; model?: import('./plugin.js').ModelPlugin },
+    ): Promise<ModelBuilder<ThreeCubeModel>> {
         context.signal.throwIfAborted();
         const { defaultModel } = await import('./default-model.js');
         return defaultModel.prepare(context, options);

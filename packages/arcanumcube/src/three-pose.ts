@@ -1,56 +1,31 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
+import { piecePose, applyPoseEffects } from './pose.js';
 import type { Piece } from '@arcanumcube/core';
 import type { PieceEffect } from './plugin.js';
 
 import { defaultPieceSpacing } from './appearance-options.js';
 
 export function createPiecePose(pieceSpacing = defaultPieceSpacing) {
-    const basis = new THREE.Matrix4();
-    const x = new THREE.Vector3();
-    const y = new THREE.Vector3();
-    const z = new THREE.Vector3();
     return (piece: Piece, position: THREE.Vector3, rotation: THREE.Quaternion) => {
-        position.set(...piece.position).multiplyScalar(pieceSpacing);
-        if (piece.orientation) {
-            const [a, b, c] = piece.orientation;
-            rotation.setFromRotationMatrix(basis.makeBasis(x.set(...a), y.set(...b), z.set(...c)));
-        } else {
-            rotation.setFromUnitVectors(x.set(...piece.home), y.set(...piece.position));
-        }
+        const pose = piecePose(piece, pieceSpacing);
+        position.set(...pose.position);
+        rotation.set(...pose.quaternion);
     };
 }
 
 export function createPoseEffects() {
-    const delta = new THREE.Vector3();
-    const turn = new THREE.Quaternion();
-    const effectRotation = new THREE.Euler();
-    const basePosition = new THREE.Vector3();
-    const baseRotation = new THREE.Quaternion();
-    return function applyEffects(
+    return (
         items: readonly PieceEffect[],
         position: THREE.Vector3,
         rotation: THREE.Quaternion,
         scale: THREE.Vector3,
-    ) {
-        basePosition.copy(position);
-        baseRotation.copy(rotation);
-        for (const effect of items) {
-            if (effect.position) {
-                if (effect.mode === 'replace') position.copy(basePosition);
-                position.add(delta.set(...effect.position).applyQuaternion(baseRotation));
-            }
-            if (effect.rotation) {
-                if (effect.mode === 'replace') rotation.copy(baseRotation);
-                rotation.multiply(turn.setFromEuler(effectRotation.set(...effect.rotation)));
-            }
-            if (effect.scale) {
-                if (effect.mode === 'replace') scale.set(1, 1, 1);
-                scale.multiply(delta.set(...effect.scale));
-            }
-        }
+    ) => {
+        const next = applyPoseEffects({ position: position.toArray(), quaternion: rotation.toArray() }, items);
+        position.set(...next.position);
+        rotation.set(...next.quaternion);
+        scale.set(...next.size);
     };
 }
-
 export function createGroupPose(spacing: number, applyEffects: ReturnType<typeof createPoseEffects>) {
     const setPose = createPiecePose(spacing);
     return (piece: Piece, group: THREE.Group, frame?: import('./plugin.js').RenderFrame) => {

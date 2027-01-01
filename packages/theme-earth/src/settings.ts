@@ -4,6 +4,7 @@ const objects = {
     scale: 1,
     treeScale: 1,
     birdScale: 1,
+    airplaneScale: 1,
     dragonScale: 1,
     shipScale: 1,
     whaleScale: 1,

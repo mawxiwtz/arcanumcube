@@ -1,14 +1,6 @@
-import type {
-    CubeGeometryOptions,
-    CubeLayoutOptions,
-    CubeSkinOptions,
-    ModelPlugin,
-    ThemeDefinition,
-} from './plugin.js';
-import { defaultModel } from './lazy-default-model.js';
-import { squareShape } from './square-shape.js';
+import type { CubeGeometryOptions, CubeLayoutOptions, CubeSkinOptions, ThemeDefinition } from './plugin.js';
 
-const model: ModelPlugin = defaultModel;
+import { squareShape } from './square-shape.js';
 
 export interface DefaultThemeOptions {
     readonly layout?: CubeLayoutOptions;
@@ -26,7 +18,6 @@ export function defaultTheme({ layout, geometry, skin }: DefaultThemeOptions = {
             dimensions: geometry,
             skin,
             geometry: squareShape,
-            models: [model],
         }),
     } satisfies ThemeDefinition;
 }

@@ -1,3 +1,4 @@
+import { createCrystalBackground } from './crystal-background.js';
 import { createCubeControls, zoomedCameraDistance } from './cube-controls.js';
 import { initialCameraFit } from '../src/camera-fit.js';
 import {
@@ -12,8 +13,11 @@ import {
     Vector3,
     WebGLRenderer,
 } from 'three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
-import type { ThreeCubeOptions } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube, type ArcanumCubeOptions } from '@arcanumcube/arcanumcube';
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
+import { threeWebgpuRenderer } from '@arcanumcube/arcanumcube/three-webgpu';
+type ThreeCubeOptions = Omit<ArcanumCubeOptions, 'renderer'>;
+type SceneCube = ArcanumCube<ReturnType<typeof threeRenderer> | ReturnType<typeof threeWebgpuRenderer>>;
 import type { AppearancePlugin } from '@arcanumcube/arcanumcube/plugin';
 import type { Twist } from '@arcanumcube/core';
 import type { WebGPURenderer } from 'three/webgpu';
@@ -52,23 +56,8 @@ function crystalRedraw() {
     };
 }
 
-// The refraction pass can sample the scene background, which stays fixed during camera and cube motion.
 function crystalBackground(canvas: HTMLCanvasElement) {
-    const background = canvas.ownerDocument.createElement('canvas');
-    const { width, height } = canvas;
-    background.width = width;
-    background.height = height;
-    const context = background.getContext('2d')!;
-    context.fillStyle = '#000';
-    context.fillRect(0, 0, width, height);
-    const title = 'Arcanum Cube';
-    context.font = 'bold 100px sans-serif';
-    const fontSize = Math.min((width * 90) / context.measureText(title).width, height * 0.25);
-    context.font = `bold ${fontSize}px sans-serif`;
-    context.textAlign = 'center';
-    context.fillStyle = '#fff';
-    const { actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(title);
-    context.fillText(title, width / 2, (height + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2);
+    const background = createCrystalBackground(canvas);
     const texture = new CanvasTexture(background);
     texture.colorSpace = SRGBColorSpace;
     return texture;
@@ -76,7 +65,6 @@ function crystalBackground(canvas: HTMLCanvasElement) {
 
 export async function createDisplay(
     container: HTMLElement,
-    selection: string,
     {
         glow: glowEnabled,
         shadowMap = false,
@@ -90,15 +78,15 @@ export async function createDisplay(
 ) {
     const glow = glowEnabled ? await import('@arcanumcube/plugin-effect-glow') : undefined;
     if (glow) options = { ...options, plugins: [...(options.plugins ?? []), glow.glowEffect()] };
-    const candidates = selection === 'webgl' ? ['webgl'] : selection === 'webgpu' ? ['webgpu'] : ['webgpu', 'webgl'];
+    const candidates = ['webgpu', 'webgl'];
     const errors: unknown[] = [];
     for (const id of candidates) {
         const canvas = container.ownerDocument.createElement('canvas');
         let backend: Backend | undefined;
-        let cube: ArcanumCube | undefined;
+        let cube: SceneCube | undefined;
         let display: Awaited<ReturnType<typeof makeDisplay>> | undefined;
         try {
-            let compute: ThreeCubeOptions['compute'];
+            let renderer: ReturnType<typeof threeRenderer> | ReturnType<typeof threeWebgpuRenderer>;
             if (id === 'webgpu') {
                 if (!navigator.gpu) throw new Error('WebGPU is unavailable in this browser context');
                 const { WebGPURenderer } = await import('three/webgpu');
@@ -110,14 +98,15 @@ export async function createDisplay(
                 if (!('isWebGPUBackend' in gpu.backend && gpu.backend.isWebGPUBackend)) {
                     throw new Error('Unable to initialize a WebGPU device');
                 }
-                compute = gpu.compute.bind(gpu);
+                renderer = threeWebgpuRenderer({ mode: 'external', renderer: gpu });
             } else {
+                renderer = threeRenderer({ mode: 'external' });
                 backend = new WebGLRenderer({ canvas, alpha: true, antialias: true });
             }
             const redraw = options.theme?.id === 'crystal' ? crystalRedraw() : undefined;
             const plugins = [...(options.plugins ?? []), demoResetAnimation];
             if (redraw) plugins.push(redraw.plugin);
-            cube = new ArcanumCube({ ...options, plugins, compute });
+            cube = new ArcanumCube({ ...options, plugins, renderer });
             await cube.init();
             if (initialTwists.length) await cube.twist(initialTwists, { durationMs: 0 });
             display = await makeDisplay(
@@ -131,7 +120,7 @@ export async function createDisplay(
                 glow?.createGlowPipeline,
             );
             display.draw(performance.now());
-            const computeBackend = compute ? ('auto' as const) : ('cpu' as const);
+            const computeBackend = id === 'webgpu' ? ('auto' as const) : ('cpu' as const);
             return { ...display, computeBackend };
         } catch (error) {
             if (display) display.dispose();
@@ -154,7 +143,7 @@ async function makeDisplay(
     container: HTMLElement,
     canvas: HTMLCanvasElement,
     backend: Backend,
-    cube: ArcanumCube,
+    cube: SceneCube,
     options: ThreeCubeOptions,
     redraw: ReturnType<typeof crystalRedraw> | undefined,
     shadows: boolean,
@@ -182,8 +171,8 @@ async function makeDisplay(
     camera.position.z = distance;
     const light = new DirectionalLight(0xffffff, 2.5);
     light.position.set(5, 8, 7);
-    if (shadows) enableCubeShadows(backend, light, cube.object);
-    scene.add(cube.object, light, new HemisphereLight(0xe7edff, 0x4a5361, 2));
+    if (shadows) enableCubeShadows(backend, light, cube.view.object);
+    scene.add(cube.view.object, light, new HemisphereLight(0xe7edff, 0x4a5361, 2));
 
     const { controls, cubeControls, disposeControls } = createCubeControls(
         cube,
@@ -192,7 +181,7 @@ async function makeDisplay(
         distance,
         options.onError,
     );
-    const initialFit = initialCameraFit(cube.object, distance);
+    const initialFit = initialCameraFit(cube.view.object, distance);
     let fittedDistance = distance;
     if (redraw) {
         controls.addEventListener('change', redraw.invalidate);
@@ -278,7 +267,7 @@ async function makeDisplay(
         camera.up.set(0, 1, 0);
         if (alignWithCube && overview > 0) {
             // Orbit around the cube's vertical axis and use it as the camera's up direction.
-            camera.up.applyQuaternion(cube.object.quaternion);
+            camera.up.applyQuaternion(cube.view.object.quaternion);
             tilt += Math.asin(MathUtils.clamp(camera.up.dot(forward), -1, 1));
         }
         orbitRight.crossVectors(camera.up, forward).normalize();
@@ -321,7 +310,8 @@ async function makeDisplay(
         }
 
         updateCamera(time);
-        cube.update(time, camera);
+        cube.update(time);
+        cube.view.prepare(camera);
         if (redraw && !redraw.consume() && !overviewView) return;
         if (postProcessing) postProcessing.render();
         else backend.render(scene, camera);
@@ -345,8 +335,8 @@ async function makeDisplay(
     }
 
     function cubeRadius(): number {
-        cube.object.getWorldPosition(center);
-        const bounds = new Box3().setFromObject(cube.object);
+        cube.view.object.getWorldPosition(center);
+        const bounds = new Box3().setFromObject(cube.view.object);
         // Combine the furthest extent on each axis to cover every orbit.
         corner.set(
             Math.max(Math.abs(bounds.min.x - center.x), Math.abs(bounds.max.x - center.x)),

@@ -7,18 +7,13 @@ import { FACES } from '@arcanumcube/core';
 import type { Color } from '@arcanumcube/core';
 import type { ModelBuilder, ModelContext } from '@arcanumcube/arcanumcube/plugin';
 import { createPlaneMesh, createSphereMesh, type MeshData } from '@arcanumcube/arcanumcube/geometry';
-import { toThreeGeometry, defaultModel } from '@arcanumcube/arcanumcube/view';
-import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/view';
-import type { ArtifactMaps, ArtifactThemeOptions } from './index.js';
-import { engraving, platingShading } from './textures.js';
+import { toThreeGeometry, defaultModel } from '@arcanumcube/arcanumcube/three';
+import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/three';
+import type { ArtifactMaps, Settings } from './definition.js';
+import { engraving, platingShading, heightPixels } from './textures.js';
 import { createRelief, createShell, maskGeometry, metalAtlasUV } from './relief.js';
 
 const defaultBodyBevelRatio = 0.005;
-
-type Settings = Required<
-    Pick<ArtifactThemeOptions, 'bodyBumpScale' | 'patternColor' | 'patternBumpScale' | 'runeBumpScale' | 'axisScale'>
-> &
-    Pick<ArtifactThemeOptions, 'patternMap' | 'runeMaps' | 'bodyMapUrl' | 'bodyRoughnessMapUrl' | 'bodyBumpMapUrl'>;
 
 export async function prepareArtifactModel(
     context: ModelContext,
@@ -177,13 +172,19 @@ export async function prepareArtifactModel(
                 if (shell.opening) {
                     let relief = reliefs.get(hit.color);
                     if (!relief) {
-                        const { plated, metal } = createRelief(shell.opening, faceSize, bodySize, mesh.quaternion, [
-                            { map: pattern.value.bump, depth: settings.patternBumpScale },
-                            { map: rune.value.bump, depth: settings.runeBumpScale },
-                        ]);
+                        const { plated, metal } = createRelief(
+                            shell.opening,
+                            faceSize,
+                            bodySize,
+                            mesh.quaternion.toArray(),
+                            [
+                                { map: heightPixels(pattern.value.bump), depth: settings.patternBumpScale },
+                                { map: heightPixels(rune.value.bump), depth: settings.runeBumpScale },
+                            ],
+                        );
                         relief = {
                             rune: toThreeGeometry(plated),
-                            gold: toThreeGeometry(maskGeometry(plated, pattern.value.mask)),
+                            gold: toThreeGeometry(maskGeometry(plated, heightPixels(pattern.value.mask))),
                             metal,
                         };
                         reliefs.set(hit.color, relief);

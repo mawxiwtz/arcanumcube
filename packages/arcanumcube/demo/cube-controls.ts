@@ -1,7 +1,7 @@
 import { TOUCH, type PerspectiveCamera } from 'three';
-import { CubeControls } from '@arcanumcube/control';
+import { CubeControls } from '@arcanumcube/control/three';
 import { createCelestiaAdapter } from './celestia-adapter.js';
-import type { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import type { CubeTarget } from '@arcanumcube/control/three';
 import { CelestiaControls } from '@moonglow/celestia-controls/three';
 
 // Fade the initial setback out at both zoom limits. On very narrow canvases
@@ -25,7 +25,7 @@ export function zoomedCameraDistance(
 }
 
 export function createCubeControls(
-    cube: ArcanumCube,
+    cube: CubeTarget & { object?: import('three').Group },
     camera: PerspectiveCamera,
     canvas: HTMLCanvasElement,
     distance: number,
@@ -48,7 +48,7 @@ export function createCubeControls(
     const cubeControls = new CubeControls({ canvas, camera, cubes: [cube], autoConnect: false, onError });
     const removeInteraction = controls.addInputHandler(createCelestiaAdapter(cubeControls));
     function syncView() {
-        cube.object.quaternion.copy(orbitCamera.quaternion).invert();
+        (cube.object ?? cube.view.object).quaternion.copy(orbitCamera.quaternion).invert();
         const zoom = distance / controls.getDistance();
         if (camera.zoom !== zoom) {
             camera.zoom = zoom;

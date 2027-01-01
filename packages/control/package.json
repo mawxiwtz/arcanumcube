@@ -1,6 +1,6 @@
 {
   "name": "@arcanumcube/control",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Pointer and touch controls for Arcanum Cube",
   "type": "module",
   "license": "MIT",
@@ -28,15 +28,32 @@
       "import": "./dist/esm/index.js"
     },
     "./cdn/esm": "./dist/esm/index.min.js",
-    "./esm": "./dist/esm/index.min.js"
+    "./esm": "./dist/esm/index.min.js",
+    "./three": {
+      "types": "./dist/types/three.d.ts",
+      "import": "./dist/esm/three.js"
+    },
+    "./webgpu": {
+      "types": "./dist/types/webgpu.d.ts",
+      "import": "./dist/esm/webgpu.js"
+    }
   },
   "peerDependencies": {
-    "@arcanumcube/arcanumcube": "^0.2.0",
-    "three": "*"
+    "@arcanumcube/arcanumcube": "^0.3.0",
+    "three": "*",
+    "@moonglow/celestia-controls": "^0.1.0"
   },
   "dependencies": {
-    "@arcanumcube/core": "^0.2.0"
+    "@arcanumcube/core": "^0.3.0"
   },
   "jsdelivr": "./dist/index.umd.min.js",
-  "unpkg": "./dist/index.umd.min.js"
+  "unpkg": "./dist/index.umd.min.js",
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    },
+    "@moonglow/celestia-controls": {
+      "optional": true
+    }
+  }
 }

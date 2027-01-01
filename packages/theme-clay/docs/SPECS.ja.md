@@ -7,10 +7,12 @@
 `@arcanumcube/theme-clay` の `clayTheme()` を指定すると、ピース本体とスティッカーがマットな粘土のような質感になります。ポインターで表面を押すと、本体とスティッカーが一緒にわずかに凹みます。指を離すと元の形に戻り、戻る途中の凹みに押し跡を重ねられます。
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { clayTheme } from '@arcanumcube/theme-clay';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     theme: clayTheme({
         hardness: 0.5,

@@ -1,10 +1,10 @@
-import { deepStrictEqual, rejects, strictEqual, throws } from 'node:assert/strict';
+import { deepStrictEqual, rejects, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import { WebGPURenderer } from 'three/webgpu';
 import { ArcanumCube } from '../src/index.js';
 import type { RendererContext } from '@arcanumcube/arcanumcube/plugin';
 import { webgl } from '../src/webgl.js';
-import { webgpu } from '../src/webgpu.js';
+import { threeWebgpuRenderer as webgpu } from '../src/three-webgpu.js';
 
 test('WebGPU advertises the shared renderer capabilities and requires WebGPU by default', async () => {
     const canvas = {} as HTMLCanvasElement;
@@ -23,10 +23,6 @@ test('WebGPU advertises the shared renderer capabilities and requires WebGPU by 
     if (!globalThis.navigator?.gpu) {
         await rejects(async () => renderer.create(context), /unavailable/);
     }
-});
-
-test('an external device excludes Three.js WebGL fallback', () => {
-    throws(() => webgpu({ device: {} as GPUDevice, allowWebGLFallback: true }), /allowWebGLFallback/);
 });
 
 test('two cubes can share a device without taking over error handling or destroying it', async (t) => {

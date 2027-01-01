@@ -1,5 +1,6 @@
+import { definition } from './definition.js';
 import type { ModelPlugin, ThemeDefinition } from '@arcanumcube/arcanumcube/plugin';
-import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/view';
+import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/three';
 import { resolveOptions } from './options.js';
 import type { GelatinousCubeOptions } from './options.js';
 
@@ -36,29 +37,5 @@ export function gelatinousCubeTheme(
             }
         },
     };
-    return {
-        kind: 'theme',
-        id: 'gelatinous-cube',
-        apiVersion: 1,
-        requires: ['model'],
-        prepare: () => ({
-            layout: options.layout,
-            dimensions: options.geometry,
-            models: [model],
-            skin: {
-                bodyColor: settings.material.color,
-                ...options.skin,
-                body: {
-                    opacity: settings.material.opacity,
-                    roughness: settings.material.roughness,
-                    ...options.skin?.body,
-                },
-                sticker: {
-                    opacity: settings.material.stickerOpacity,
-                    roughness: settings.material.roughness,
-                    ...options.skin?.sticker,
-                },
-            },
-        }),
-    };
+    return definition(options, settings, model);
 }

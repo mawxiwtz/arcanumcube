@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { FACES, getFaceNormal } from '@arcanumcube/core';
-import type { Color } from '@arcanumcube/core';
+import { defaultMesh, type MeshModel } from './model.js';
 import type { MeshData } from './geometry.js';
 import type { ModelBuilder, ModelPlugin, Skin } from './plugin.js';
 import { loadSurfaceEnvironment } from './three-environment.js';
 import type { SurfaceEnvironment } from './three-environment.js';
 import { toThreeGeometry } from './three-geometry.js';
-import { squareShape } from './square-shape.js';
+
 import { defaultSkin } from './default-skin.js';
 
 import type { ThreeCubeModel, ThreeModelHit } from './three-model.js';
@@ -17,10 +16,13 @@ export const defaultModel = {
     apiVersion: 1,
     format: 'three',
     async prepare(
-        { skin: selectedSkin, geometry, dimensions, signal },
-        { showAxis = false } = {},
+        context,
+        { showAxis = false, model }: { showAxis?: boolean; model?: ModelPlugin } = {},
     ): Promise<ModelBuilder<ThreeCubeModel>> {
+        const { signal, skin: selectedSkin } = context;
         signal.throwIfAborted();
+        const builder = model ? ((await model.prepare(context)) as ModelBuilder<MeshModel>) : undefined;
+        const buildMesh = defaultMesh(context, showAxis);
         const skin: Skin = selectedSkin ?? defaultSkin.create();
         const textures = new Map<string, THREE.Texture>();
         const urls = new Set(
@@ -53,6 +55,7 @@ export const defaultModel = {
             for (const material of materials) material.dispose();
             for (const texture of textures.values()) texture.dispose();
             environment?.dispose();
+            builder?.dispose();
             geometries.clear();
             materials.length = 0;
             textures.clear();
@@ -117,46 +120,36 @@ export const defaultModel = {
                 const stickerMaterials = skin.stickerColors.map((color, index) =>
                     material(color, skin.stickerTextures?.[index], skin.sticker, environment?.sticker),
                 );
-                const stickerGeometry = stickerMaterials.map((_, color) =>
-                    meshFor(
-                        geometry?.sticker(color as Color, dimensions) ??
-                            squareShape.sticker(color as Color, dimensions),
-                    ),
-                );
-                const stickerAxis = new THREE.Vector3(0, 0, 1);
-                for (const piece of snapshot.pieces) {
-                    const isAxis = piece.kind === 'axis';
-                    if (isAxis && !showAxis) continue;
+                // Keep transforms for all IDs, including the invisible central axis.
+                for (const { id } of snapshot.pieces) {
                     const group = new THREE.Group();
-                    const body = new THREE.Mesh(
-                        meshFor(geometry?.piece(piece, dimensions) ?? squareShape.piece(piece, dimensions)),
-                        bodyMaterial,
-                    );
-                    if (!body.geometry.boundingBox) body.geometry.computeBoundingBox();
-                    group.add(body);
-                    groups.set(piece.id, group);
+                    groups.set(id, group);
                     root.add(group);
-                    if (isAxis) {
-                        appearanceTargets.set(body, { pieceId: piece.id });
-                        continue;
-                    }
-                    pickables.push(body);
-                    hits.set(body, { pieceId: piece.id });
-                    for (const { color } of piece.stickers) {
-                        const normal = new THREE.Vector3(...getFaceNormal(FACES[color]));
-                        const sticker = new THREE.Mesh(stickerGeometry[color], stickerMaterials[color]);
-                        const bounds = body.geometry.boundingBox!;
-                        if (!sticker.geometry.boundingBox) sticker.geometry.computeBoundingBox();
-                        const surface = Math.max(normal.dot(bounds.min), normal.dot(bounds.max));
-                        const back = sticker.geometry.boundingBox!.min.z;
-                        sticker.position.copy(normal).multiplyScalar(surface - back + 0.0025);
-                        sticker.quaternion.setFromUnitVectors(stickerAxis, normal);
-                        group.add(sticker);
-                        pickables.push(sticker);
-                        hits.set(sticker, { pieceId: piece.id, color });
+                }
+                for (const part of builder?.build(snapshot) ?? buildMesh(snapshot)) {
+                    const { pieceId, color } = part;
+                    const group = groups.get(pieceId)!;
+                    const mesh = new THREE.Mesh(
+                        meshFor(part.mesh),
+                        color === undefined ? bodyMaterial : stickerMaterials[color],
+                    );
+                    mesh.matrix.fromArray(part.localMatrix).decompose(mesh.position, mesh.quaternion, mesh.scale);
+                    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+                    group.add(mesh);
+                    if (part.hiddenFromPicking) appearanceTargets.set(mesh, { pieceId });
+                    else {
+                        pickables.push(mesh);
+                        hits.set(mesh, color === undefined ? { pieceId } : { pieceId, color });
                     }
                 }
-                return { root, groups, pickables, appearanceTargets, getHit: (object) => hits.get(object) };
+                return {
+                    wireframeEdgeThreshold: model?.format === 'mesh' ? 0.01 : undefined,
+                    root,
+                    groups,
+                    pickables,
+                    appearanceTargets,
+                    getHit: (object) => hits.get(object),
+                };
             },
             dispose,
         };

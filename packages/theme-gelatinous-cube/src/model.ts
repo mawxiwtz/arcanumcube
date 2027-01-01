@@ -1,11 +1,16 @@
-import { createModelRegistry } from '@arcanumcube/arcanumcube/view';
+import { createModelRegistry } from '@arcanumcube/arcanumcube/three';
 import { Group, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { BufferGeometry, Material, Texture } from 'three';
 import { FACES, getFaceNormal } from '@arcanumcube/core';
 import type { Color, CubeSnapshot, Piece } from '@arcanumcube/core';
 import type { CubeGeometryOptions, ModelBuilder, Skin, SurfaceMaterial } from '@arcanumcube/arcanumcube/plugin';
-export { loadSurfaceEnvironment } from '@arcanumcube/arcanumcube/view';
-import type { SurfaceEnvironment, ThreeCubeModel, ThreeModelFrame, ThreeModelHit } from '@arcanumcube/arcanumcube/view';
+export { loadSurfaceEnvironment } from '@arcanumcube/arcanumcube/three';
+import type {
+    SurfaceEnvironment,
+    ThreeCubeModel,
+    ThreeModelFrame,
+    ThreeModelHit,
+} from '@arcanumcube/arcanumcube/three';
 import { adhesionConstraints, createLattice, defaultHalfSize } from './lattice.js';
 import type { resolveOptions } from './options.js';
 import { bindLattice, createBodyGeometry, createStickerGeometry, placeStickerGeometry } from './rendering.js';
@@ -246,7 +251,7 @@ export function createGelatinousModel(
                     inverse.copy(pose).invert();
                     state.poses.array.set(inverse.elements, slot * 16);
                     for (const [i, node] of lattice.nodes.entries()) {
-                        point.copy(node).applyMatrix4(pose);
+                        point.set(...node).applyMatrix4(pose);
                         const index = slot * lattice.nodes.length + i;
                         state.goal.setXYZW(index, point.x, point.y, point.z, 0);
                     }

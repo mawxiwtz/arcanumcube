@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { EffectView } from '@arcanumcube/arcanumcube/plugin';
-import type { ThreeEffectContext } from '@arcanumcube/arcanumcube/view';
+import type { ThreeEffectContext } from '@arcanumcube/arcanumcube/three';
 import type { LightningFrame } from './lightning-types.js';
 import { createLightningBatch } from './lightning-batch.js';
 import type { CreateLightningCompute } from './lightning-batch.js';

@@ -2,7 +2,7 @@ import { deepEqual, equal, ok, throws } from 'node:assert/strict';
 import { test } from 'node:test';
 import { LineSegments, Matrix4, Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector3 } from 'three';
 import type { WebGLRenderTarget } from 'three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { inspectModel } from '../../arcanumcube/test/inspect-model.js';
 import { crystalTheme } from '../src/index.js';
 import { absorption, defaultColors } from '../src/model.js';

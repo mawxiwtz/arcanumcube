@@ -1,8 +1,8 @@
 import { equal } from 'node:assert/strict';
 import { test } from 'node:test';
 import { ArcanumCube, definePlugin } from '@arcanumcube/arcanumcube';
-import { CubeControls } from '../src/index.js';
-import { createThreeView } from '@arcanumcube/arcanumcube/view';
+import { CubeControls } from '../src/three.js';
+import { createThreeView } from '@arcanumcube/arcanumcube/three';
 import { createPointerCanvas } from '../../arcanumcube/test/pointer-canvas.js';
 
 test('the standalone Three view commits fast mouse drags exactly once in either release order', async (t) => {

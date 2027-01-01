@@ -1,9 +1,9 @@
 import { equal, ok, throws } from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { Box3, Matrix4, PerspectiveCamera, Raycaster, Vector3 } from 'three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { createPointerCanvas } from '../../arcanumcube/test/pointer-canvas.js';
-import { CubeControls } from '../src/index.js';
+import { CubeControls } from '../src/three.js';
 
 async function setup(t: TestContext) {
     const { canvas } = createPointerCanvas(320, 320, 20, 40);

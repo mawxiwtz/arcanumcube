@@ -4,13 +4,14 @@
 
 ## 使い方
 
-キューブ表面の微放電、回転確定時の放電、6面が揃ったときの約3秒間の放電を追加する外観プラグインです。音は出ません。WebGPUが利用できる場合は放電形状の揺らぎをGPUで計算し、WebGLではCPUで計算します。
+キューブ表面の微放電、回転確定時の放電、6面が揃ったときの約3秒間の放電を追加する外観プラグインです。音は出ません。Three.js WebGPU が利用できる場合は放電形状の揺らぎをGPUで計算し、WebGLではCPUで計算します。
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { lightningEffect } from '@arcanumcube/plugin-effect-lightning';
 
-const cube = new ArcanumCube({ container, plugins: [lightningEffect()] });
+const cube = new ArcanumCube({ renderer: threeRenderer(), container, plugins: [lightningEffect()] });
 await cube.init();
 
 const customLightning = lightningEffect({
@@ -42,3 +43,17 @@ const customLightning = lightningEffect({
 表面放電はステッカーの継ぎ目を斜めにまたいだり、キューブの縁を回り込んだりします。各演出の `length` は、放電先を選ぶときに面に沿った経路が届く距離です。
 
 `ambient.reseedMs` の既定値は420ms、`solved.flashCount` は3回、`solved.pulseMs` は85msです。
+
+## ネイティブ WebGPU
+
+Three.js を使わない場合は、以下のサブパスから読み込みます。CPU で放電経路と分岐を計算し、WebGPU で芯と光を加算描画します。
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
+import { lightningEffect } from '@arcanumcube/plugin-effect-lightning/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ canvas }), plugins: [lightningEffect()] });
+await cube.init();
+```

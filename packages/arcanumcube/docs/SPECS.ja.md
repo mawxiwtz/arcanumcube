@@ -4,21 +4,23 @@
 
 ## エントリーポイント
 
-| モジュール                                  | 内容                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------ |
-| `@arcanumcube/arcanumcube`                  | `ArcanumCube` と公開 API。ブラウザーと Node.js で利用可能。                    |
-| `@arcanumcube/arcanumcube/three`            | 外部シーン用の `ArcanumCube` と `ArcanumCubeObject`。                          |
-| `@arcanumcube/arcanumcube/webgl`、`/webgpu` | 組み込みの `webgl()` と `webgpu()`。                                           |
-| `@arcanumcube/arcanumcube/plugin`           | 型と `definePlugin()`。                                                        |
-| `@arcanumcube/arcanumcube/view`             | `createThreeView()`、`ThreeOptions`、`ThreeBackend`、`createModelRegistry()`。 |
-| `@arcanumcube/arcanumcube/geometry`         | Three.js に依存しないメッシュの型と生成関数。                                  |
-| `@arcanumcube/arcanumcube/three-pose`       | ピースの姿勢を計算する `createPiecePose()`。                                   |
+| モジュール                              | 内容                                                        |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `@arcanumcube/arcanumcube`              | `ArcanumCube` と公開 API。ブラウザーと Node.js で利用可能。 |
+| `@arcanumcube/arcanumcube/three`        | `threeRenderer()` · Three.js WebGL                          |
+| `@arcanumcube/arcanumcube/three-webgpu` | `threeWebgpuRenderer()` · Three.js WebGPU                   |
+| `@arcanumcube/arcanumcube/webgpu`       | `webgpuRenderer()` · Native WebGPU                          |
+| `@arcanumcube/arcanumcube/plugin`       | `definePlugin()`, `defineTheme()`                           |
+| `@arcanumcube/arcanumcube/view`         | `CubeView`, `CubeHit`, `Ray`, `createPicker()`              |
+| `@arcanumcube/arcanumcube/geometry`     | `MeshData`, `createMeshBuffers()`                           |
+| `@arcanumcube/arcanumcube/model`        | `MeshModel`, `meshModel()`, `defaultMesh()`                 |
+| `@arcanumcube/arcanumcube/pose`         | `CubePose`, `piecePose()`                                   |
 
 ## 本体の設定
 
 | オプション                    | 動作                                                                             |
 | ----------------------------- | -------------------------------------------------------------------------------- |
-| `renderer`                    | 設定済みのレンダラー、または候補の配列。省略時は WebGPU、WebGL の順で試す。      |
+| `renderer`                    | 必須。レンダラーまたは候補の配列。                                               |
 | `twist`                       | 回転の時間、イージング、確定角度、解放後の時間を指定する。                       |
 | `frameClock`                  | アプリから時刻を供給する場合は `'external'` を指定する。                         |
 | `container`、`canvasFactory`  | GPU の候補ごとに canvas を用意する。本体が作成した canvas は破棄時に削除する。   |
@@ -61,11 +63,11 @@
 
 リセットにはさらにリセット演出のプラグインが必要です。条件を満たさない場合は即時に処理し、複数手ならまとめて1回の `batch` として通知します。リセットは演出の `prepare()` を省略します。手動回転の確定条件は同じです。
 
-| 描画先                           | 時間指定の操作                       | 時刻の供給                                                                         |
-| -------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
-| 組み込み WebGL・WebGPU           | 対応                                 | 既定でブラウザー                                                                   |
-| `@arcanumcube/arcanumcube/three` | 対応                                 | アプリが毎フレーム `cube.update(timeMs, camera)` を呼ぶ                            |
-| 独自レンダラー                   | `supportsAnimation` の既定値は false | 既定でブラウザー。コンストラクターの `frameClock: 'external'` で外部に切り替え可能 |
+| 描画先                 | 時間指定の操作                       | 時刻の供給                                                                         |
+| ---------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
+| 組み込み WebGL・WebGPU | 対応                                 | 既定でブラウザー                                                                   |
+| `mode: 'external'`     | 対応                                 | アプリが毎フレーム `cube.update(timeMs)` を呼ぶ                                    |
+| 独自レンダラー         | `supportsAnimation` の既定値は false | 既定でブラウザー。コンストラクターの `frameClock: 'external'` で外部に切り替え可能 |
 
 外部クロックでは、操作の完了を待つ間も `cube.update(timeMs)` に単調増加するミリ秒の時刻を渡します。開始時刻は直前の更新時刻、未更新なら最初に渡した時刻です。`render(timeMs)` はその時点の状態を描画します。アニメーションの進行には `update` を使います。
 
@@ -94,9 +96,9 @@ if (session) {
 
 `preview(move, fraction)` は指定手に対する非負の回転割合を同期的に記録します。1を超える値も使えます。角度の絶対値が閾値を超えた場合だけ `release()` で確定し、それ以外は元の位置に戻ります。判定はテーマの `TurnFrame.pastCommitThreshold` と共通です。`clear()` はプレビューだけを消し、`cancel()` は確定せずに終了します。リセットと破棄でも `active` は false になり、終了したセッションでの `preview()` はエラーになります。
 
-Three.js レンダラーの初期化後、`cube.view.pick(raycaster)` は対象のピース、論理面、ワールド座標の `point`、キューブ座標の `localPoint` と `normal`、ピース座標の `piecePoint` と `pieceNormal` を返します。隙間での補完判定では `intersection` がありません。`getBounds(target)` はキューブ座標の境界、`getWorldMatrix(target)` はキューブからワールド、`getPieceMatrix(id, target)` はピースからキューブへの変換をコピーします。組み込み表示では `canvas` と `camera` も取得できます。TypeScript で直接使う場合は `@types/three` を導入し、`@arcanumcube/arcanumcube/view`、`/three` または `@arcanumcube/control` の型を読み込んでください。
+Three.js レンダラーの初期化後、`cube.view.pick(raycaster)` は対象のピース、論理面、ワールド座標の `point`、キューブ座標の `localPoint` と `normal`、ピース座標の `piecePoint` と `pieceNormal` を返します。隙間での補完判定では `intersection` がありません。`getBounds(target)` はキューブ座標の境界、`getWorldMatrix(target)` はキューブからワールド、`getPieceMatrix(id, target)` はピースからキューブへの変換をコピーします。組み込み表示では `canvas` と `camera` も取得できます。TypeScript で直接使う場合は `@types/three` を導入し、`@arcanumcube/arcanumcube/three` または `@arcanumcube/control/three` の型を読み込んでください。
 
-デモと組み込みの WebGL・WebGPU 表示では、初期姿勢のキューブの投影幅が Canvas 幅の 75% を超える場合に、75% になるまでカメラを後退させます。Canvas のサイズ変更時も初期姿勢を基準に再計算します。回転やズーム操作中に幅を制限することはありません。外部の Three.js シーンのカメラは変更しません。
+Three.js の組み込み表示では、初期姿勢のキューブの投影幅が Canvas 幅の 75% を超える場合に、75% になるまでカメラを後退させます。Canvas のサイズ変更時も初期姿勢を基準に再計算します。回転やズーム操作中に幅を制限することはありません。外部の Three.js シーンのカメラは変更しません。
 
 `cube.contacts.set(id, { pieceId, position, normal, pressure, pointerType })` で接触を登録します。位置と法線はピース座標の3要素の配列で、筆圧の変更中も同じ位置配列を使います。`delete(id)` と `clear()` で解除します。
 
@@ -143,25 +145,21 @@ Real は共通の形状生成関数で各ピースの外殻と内向きの突起
 
 レンダラーは `effectTarget` を宣言し、`context.sceneEffects` の各エフェクトをマウントします。対応する描画先がない候補では、次のレンダラーを試します。独自の描画先は `@arcanumcube/arcanumcube/plugin` の `EffectTargets` に追加できます。描画インスタンスはバックエンドより先に破棄し、アニメーション状態はホストが解放します。
 
-公式のWebGL・WebGPUレンダラーは `three` を提供します。描画側にはモデル座標の専用グループが渡り、`update` 中にピース変換、ピース座標のステッカー境界、モデル座標のカメラ位置を取得できます。WebGPUバックエンドではComputeの実行口も提供されます。視点だけを変える再描画では最後の演出データを使用します。
+Three.js の両レンダラーは `three` を提供します。描画側にはモデル座標の専用グループが渡り、`update` 中にピース変換、ピース座標のステッカー境界、モデル座標のカメラ位置を取得できます。WebGPUバックエンドではComputeの実行口も提供されます。視点だけを変える再描画では最後の演出データを使用します。
 
 Three.jsのモデルは `update({ snapshot, frame, contacts, compute, pieceSpacing })` で、ピース変換後に形状を更新できます。接触は押し始めのピースローカル座標に固定し、押下中の圧力を渡します。`continuous: true` で待機時も更新を受け取ります。Compute対応バックエンドの初期化に成功した場合、モデル準備時に `compute` 機能を通知します。`frame.turn.pastCommitThreshold` で回転の確定しきい値と描画を同期できます。
 
 ## 組み込みブラウザーレンダラー
 
-明示的に指定する場合は `@arcanumcube/arcanumcube/webgl` または `@arcanumcube/arcanumcube/webgpu` を使います。`webgpu({ allowWebGLFallback: true })` では、Three.js 内部の WebGL フォールバックも許可します。
+`renderer` は必須です。`[threeWebgpuRenderer(), threeRenderer()]` で Three.js の WebGPU、WebGL の順に試します。各候補には別々の canvas を用意します。`/webgpu` は three を読み込みません。
 
-`webgpu({ device })` に既存の `GPUDevice` を渡すと、描画とレンダラー経由の Compute にそのデバイスを使います。キューブごとにレンダラーと canvas は独立します。Three.js の初期化終了時にアプリの `device.onuncapturederror` を復元します。デバイスの破棄と消失時の再作成はアプリが担当します。`allowWebGLFallback: true` との併用はファクトリ呼び出し時にエラーになります。指定のデバイスを使用できない場合はその候補の初期化に失敗します。明示的なレンダラー候補の配列は引き続き指定順に試します。
+単独描画では `canvas` または `container` を指定します。`mode: 'external'` は外部クロックを自動選択します。ネイティブ版では `device` と `colorFormat` が必須です。`depthFormat` は深度バッファを使う場合に指定します。`sampleCount`（既定値1）と `reversedZ`（既定値 false）をアプリのパスに合わせてください。`cube.update(timeMs)`、`cube.view.prepare({camera, worldMatrix})`、`cube.view.draw(pass)` の順に呼びます。アプリがパスを終了し、コマンドを送信します。借用したデバイスの破棄と消失時の再作成もアプリが担当します。
 
-各レンダラーの設定は `webgl({ canvas })` などのファクトリ引数で渡します。描画実装は `create(context)` で初期化し、`context.getCanvas(supplied?)` から候補の canvas を取得します。
-
-`@arcanumcube/arcanumcube/view` の共通ビューには `setSize()`、`setPixelRatio()`、`render()`、`dispose()` を持つ初期化済みバックエンドを渡します。ビューの作成に失敗したら呼び出し側がバックエンドを解放します。成功後はビューがバックエンドを所有し、破棄時に解放します。このエントリーを TypeScript から使う場合は `@types/three` をインストールします。
-
-パッケージのルートと /plugin はブラウザー、Node.js で利用できます。組み込み GPU 描画には Three.js が必要です。外部の Three.js レンダラーは /view の createThreeView、ThreeOptions、ThreeBackend を利用できます。ESM の型定義を同梱し、ブラウザーの ESM 配布物は esm/index.min.js です。
+`getPieceMatrix(id, target)` と `getPieceWorldMatrix(id, target)` は列優先の `Float32Array(16)` に書き込みます。`pieceMatrices` の各行列は `id * 16` から始まります。回転途中の姿勢を含みます。`/pose` の `CubePose.update(snapshot, frame)` でも同じ変換を計算できます。
 
 ## 共通ジオメトリ
 
-`@arcanumcube/arcanumcube/geometry` の `MeshData` は右手系で正面が +Z、表から見て反時計回りの三角形です。`positions` と `normals` は XYZ の Float32Array、`indices` は Uint16Array または Uint32Array です。任意の `uv` と `uv1` は左上原点で右と下に増える Float32Array のペアです。`morphPositions` は名前ごとの絶対座標です。`/view` の `toThreeGeometry` は属性を複製し、両方の UV の V を反転します。
+`@arcanumcube/arcanumcube/geometry` の `MeshData` は右手系で正面が +Z、表から見て反時計回りの三角形です。`positions` と `normals` は XYZ の Float32Array、`indices` は Uint16Array または Uint32Array です。任意の `uv` と `uv1` は左上原点で右と下に増える Float32Array のペアです。`morphPositions` は名前ごとの絶対座標です。`/three` の `toThreeGeometry` は属性を複製し、両方の UV の V を反転します。
 
 - `createBoxMesh` は直方体、`createRoundedBoxMesh` は均等格子の角丸直方体を作ります。UV を有効にした場合、面順は +X、−X、+Y、−Y、+Z、−Z、各面は左上から行優先です。基準は既定で面取り前の座標です。`basis: 'projected'` は面取り後の座標を使います。面ごとに時計回りに回転してから U、V を反転できます。
 - `createPlaneMesh`、`createRectangleMesh`、`createRoundedPlateMesh` は XY 平面に沿って平面、輪郭からの押し出し、格子状の板を作ります。`createSquareMesh` は厚みと角丸の設定に応じて平面、ボックス、板を選択します。正方形の板で面取りが辺の半分に達した場合は球状の断面となり、角丸半径の違いはなくなります。
@@ -173,9 +171,9 @@ Three.jsのモデルは `update({ snapshot, frame, contacts, compute, pieceSpaci
 
 ## 使い方
 
-コンテナに CSS で大きさを設定し、canvas には `display: block; width: 100%; height: 100%` を指定します。既定のレンダラー順は WebGPU、WebGL です。`@arcanumcube/arcanumcube/webgl` の `webgl()` や `@arcanumcube/arcanumcube/webgpu` の `webgpu()` を `renderer` に指定できます。既存の canvas は `renderer: webgl({ canvas })` のように渡します。省略時は `canvasFactory`、続いて `container` から候補ごとの canvas を取得します。初期化後は `cube.rendererId` で採用されたレンダラーを確認できます。
+コンテナに CSS で大きさを設定します。`cube.rendererId` で採用されたレンダラーを確認できます。
 
-組み込みレンダラーはポインター操作を登録しません。ドラッグで層を回す場合は初期化後に `@arcanumcube/control` の `new CubeControls(cube)` を呼びます。視点の変更はアプリ側で管理します。
+組み込みレンダラーはポインター操作を登録しません。ドラッグで層を回す場合は初期化後に `@arcanumcube/control/three` の `new CubeControls(cube)` を呼びます。視点の変更はアプリ側で管理します。
 
 `wireframe: true` を指定すると、WebGL、WebGPU、既存の Three.js シーンでキューブのメッシュをワイヤフレーム表示できます。線色の既定値は `#00ff00` で、`wireframeColor` に `#RRGGBB` 形式で指定できます。どちらもキューブの生成時に設定します。
 
@@ -186,10 +184,12 @@ Three.jsのモデルは `update({ snapshot, frame, contacts, compute, pieceSpaci
 既定の Reset は即座に完成盤面へ切り替え、回転履歴を消去します。アニメーションを付けるには `plugins` に Reset プラグインを指定します。プラグインの時間を省略すると1,000msを使います。デモは Reset Explosion の既定値である2,000msを使用します。前後のカメラ演出はデモ側が担当します。
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { resetExplosion } from '@arcanumcube/plugin-reset-explosion';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     plugins: [resetExplosion({ distance: [1, 2] })],
     twist: { durationMs: 180, easing: (t) => t * t },
@@ -206,46 +206,48 @@ Reset Explosion の `distance` はピースごとの追加距離の範囲で、�
 外部シーンを使う場合は `/three` エントリーから読み込みます。時間指定のTwistとアニメーションは、共有描画ループの `update` で進みます。即時操作では対象オブジェクトをその場で更新します。
 
 ```ts
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 
-const cube = new ArcanumCube();
+const cube = new ArcanumCube({ renderer: threeRenderer({ mode: 'external' }) });
 await cube.init();
-scene.add(cube.object);
+scene.add(cube.view.object);
 
 renderer.setAnimationLoop((timeMs) => {
-    cube.update(timeMs, camera);
+    cube.update(timeMs);
+    cube.view.prepare(camera);
     renderer.render(scene, camera);
 });
 await cube.twist('R', { durationMs: 220 });
 ```
 
-Scene、カメラ、レンダラー、Canvasはアプリが管理します。手動回転には `@arcanumcube/control` の `new CubeControls({ canvas, camera, cubes: [cube] })` を使います。取り外すときは `controls.dispose()`、`cube.dispose()` の順に呼びます。WebGPU Computeを使う場合はレンダラーのComputeメソッドをバインドして `compute` に渡します。確定済みの盤面は `getSnapshot()` で取得できます。
+Three.js の WebGPU には `threeWebgpuRenderer({mode:'external', renderer})` を使います。操作には `@arcanumcube/control/three` を使用します。アプリが描画とリソースの管理を行います。
 
 ## テーマとプラグイン
 
 `theme` を省略すると、組み込みの `default` テーマ（`defaultTheme()`） が使われます。`plugins` に渡した外観プラグインは配列順に反映されます。
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { pastelSkin } from '@arcanumcube/plugin-skin-pastel';
 import { floatPieces } from '@arcanumcube/plugin-piece-float';
 
-const cube = new ArcanumCube({
-    container,
-    plugins: [pastelSkin(), floatPieces()],
-});
+const cube = new ArcanumCube({ renderer: threeRenderer(), container, plugins: [pastelSkin(), floatPieces()] });
 ```
 
 テーマと外観プラグインは、形状、材質、モデル、アニメーションを必要な分だけ提供できます。一つのフレームフックでキューブ全体や各ピースを動かし、変形や発光を連動させることもできます。独立したシーンオブジェクトや描画処理を持つエフェクトは `defineEffectPlugin()` で定義できます。テーマ、プラグイン、レンダラーの設定を変更するときはインスタンスを作り直します。
 
 ## 寸法と材質の設定例
 
-ピースはボディと、それに付くスティッカーを一緒に動かす単位です。各寸法はモデル座標で指定し、`/three` で外部シーンに配置したときの全体サイズは `cube.object.scale` で調整します。
+ピースはボディと、それに付くスティッカーを一緒に動かす単位です。各寸法はモデル座標で指定し、`/three` で外部シーンに配置したときの全体サイズは `cube.view.object.scale` で調整します。
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube, defaultTheme } from '@arcanumcube/arcanumcube';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     theme: defaultTheme({
         layout: { pieceSpacing: 1.04 },
@@ -347,7 +349,7 @@ const geometry: GeometryPlugin = {
 const buffers = createMeshBuffers(body, { layout: 'interleaved' });
 ```
 
-Three.js では `@arcanumcube/arcanumcube/view` の `toThreeGeometry(body)` で変換します。生成したジオメトリは使用後に `dispose()` してください。
+Three.js では `@arcanumcube/arcanumcube/three` の `toThreeGeometry(body)` で変換します。生成したジオメトリは使用後に `dispose()` してください。
 
 プラグイン契約の詳細は [Plugin API](../../../docs/README.plugins.ja.md) を参照してください。
 
@@ -356,3 +358,5 @@ Three.js では `@arcanumcube/arcanumcube/view` の `toThreeGeometry(body)` で�
 `solver` と `scanner` は明示的に登録し、呼び出し時の指定を優先します。未登録時はエラーです。`solve()` は回転列、`scan({ source })` はCore形式の54色を返します。結果は `twist` または `loadStickerColors` で適用します。どちらも `signal` と `onProgress` に対応します。映像はアプリが管理します。描画補助は `@arcanumcube/plugin-scanner-simple/view` から読み込みます。
 
 `historyLength` は履歴をコピーせず手数を返します。即時の複数手は `moves` を持つ `batch` と `onChange` を1回ずつ通知します。アニメーション時は各手を確定します。`plugins` の最後のリセット演出を採用し、`reset({ durationMs: 0 })` では準備も省略します。呼び出し時の時間、プラグインの時間、1,000msの順で採用し、未登録なら即時リセットします。
+
+ネイティブ用モデルは `format: 'webgpu'` で `WebGPUModelBuilder` を返します。通常の `mesh` も使用できます。ネイティブのエフェクトは `webgpu` ターゲットと `WebGPUEffectContext` を使用します。屈折に使う背景は外部モードの `prepare({ camera, background: { color, depth } })`、または単独描画の `background(device, canvas)` コールバックで指定できます。背景には描画先と別の、サンプリング可能な単一サンプルのテクスチャビューを渡します。`depth` は任意です。

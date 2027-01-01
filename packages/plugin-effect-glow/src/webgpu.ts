@@ -1,81 +1,94 @@
-import { Color, HalfFloatType, RenderTarget } from 'three';
-import type { Camera, Scene } from 'three';
-import { MeshBasicNodeMaterial, NeutralToneMapping, NoToneMapping, RenderPipeline } from 'three/webgpu';
-import type { NodeMaterial, WebGPURenderer } from 'three/webgpu';
-import { max, pass, select, texture, vec4 } from 'three/tsl';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import type { GlowPipeline } from './pipeline.js';
-import { createGlowMask } from './sources.js';
+import type { AppearancePlugin, Emission } from '@arcanumcube/arcanumcube/plugin';
+import type { Color } from '@arcanumcube/core';
 
-export function createWebGPUGlow(renderer: WebGPURenderer, scene: Scene, camera: Camera): GlowPipeline {
-    const scenePass = pass(scene, camera);
-    const mask = new RenderTarget(1, 1, { type: HalfFloatType });
-    const sources = createGlowMask(
-        () => new MeshBasicNodeMaterial({ toneMapped: false }),
-        (material, source) => {
-            if ('isNodeMaterial' in source) {
-                const node = source as NodeMaterial;
-                material.positionNode = node.positionNode;
-                material.vertexNode = node.vertexNode;
-                material.opacityNode = node.opacityNode;
-            }
-        },
-    );
-    const clearColor = Object.assign(new Color(), { a: 0 });
-    const base = scenePass.getTextureNode('output');
-    const halo = bloom(texture(mask.texture), 0.65, 0.35, 0);
-    const pipeline = new RenderPipeline(renderer);
-    const haloAlpha = max(halo.r, max(halo.g, halo.b)).clamp(0, 1);
-    // Keep surface coverage and let the halo extend onto empty pixels.
-    pipeline.outputNode = select(
-        base.a.greaterThan(0),
-        vec4(base.rgb.add(halo.rgb.mul(base.a)), base.a),
-        vec4(halo.rgb, haloAlpha),
-    );
+export interface GlowOptions {
+    readonly stickerIntensity?: number;
+    readonly axisIntensity?: number;
+    readonly axisColor?: number;
+}
 
-    function drawMask() {
-        const target = renderer.getRenderTarget();
-        const mrt = renderer.getMRT();
-        const clearAlpha = renderer.getClearAlpha();
-        renderer.getClearColor(clearColor);
-        try {
-            sources.draw(scene, camera.layers.mask, () => {
-                renderer.setRenderTarget(mask);
-                renderer.setMRT(null);
-                renderer.setClearColor(0, 0);
-                renderer.clear();
-                renderer.render(scene, camera);
-            });
-        } finally {
-            renderer.setClearColor(clearColor, clearAlpha);
-            renderer.setMRT(mrt);
-            renderer.setRenderTarget(target);
-        }
-    }
+const solvedDurationMs = 1800;
+const turn = 2 * Math.PI;
+
+function intensity(value: number, name: string): void {
+    if (!Number.isFinite(value) || value < 0) throw new RangeError(`Invalid Glow ${name}`);
+}
+
+export function glowEffect({
+    stickerIntensity = 0.07,
+    axisIntensity = 3,
+    axisColor = 0xffffff,
+}: GlowOptions = {}): AppearancePlugin {
+    intensity(stickerIntensity, 'stickerIntensity');
+    intensity(axisIntensity, 'axisIntensity');
+    if (!Number.isInteger(axisColor) || axisColor < 0 || axisColor > 0xffffff)
+        throw new RangeError('Invalid Glow axisColor');
 
     return {
-        setSize(width, height, pixelRatio) {
-            mask.setSize(
-                Math.max(1, Math.floor((width * pixelRatio) / 2)),
-                Math.max(1, Math.floor((height * pixelRatio) / 2)),
-            );
-        },
-        render() {
-            const toneMapping = renderer.toneMapping;
-            if (toneMapping === NoToneMapping) renderer.toneMapping = NeutralToneMapping;
-            try {
-                drawMask();
-                pipeline.render();
-            } finally {
-                renderer.toneMapping = toneMapping;
-            }
-        },
-        dispose() {
-            pipeline.dispose();
-            halo.dispose();
-            mask.dispose();
-            sources.dispose();
-            scenePass.dispose();
+        kind: 'appearance',
+        id: 'glow',
+        apiVersion: 1,
+        requires: ['emissive'],
+        prepare() {
+            let completed: boolean | undefined;
+            let lastChange: number | undefined;
+            let start: number | undefined;
+            return {
+                animations: [
+                    {
+                        key: 'glow',
+                        continuous: stickerIntensity > 0,
+                        sample({ snapshot, change, timeMs, reset }) {
+                            if (completed === undefined || (change && change.id !== lastChange)) {
+                                const solved = snapshot.colors.every(
+                                    (color, i, colors) => color === colors[i - (i % 9)],
+                                );
+                                if (
+                                    (change?.kind === 'turn' || change?.kind === 'batch') &&
+                                    completed === false &&
+                                    solved
+                                )
+                                    start = timeMs;
+                                else if (!solved || change?.kind === 'reset' || change?.kind === 'load')
+                                    start = undefined;
+                                completed = solved;
+                                lastChange = change?.id;
+                            }
+                            if (reset) start = undefined;
+                            const elapsed = start === undefined ? solvedDurationMs : Math.max(0, timeMs - start);
+                            const remaining = Math.max(0, 1 - elapsed / solvedDurationMs);
+                            const pulse = 1 + 3 * remaining ** 2 * (0.55 + 0.45 * Math.sin((elapsed / 360) * turn));
+                            const sticker = {
+                                color: 0xffffff,
+                                intensity: stickerIntensity * pulse,
+                                baseColorMix: 1,
+                                bloom: true,
+                            };
+                            const emission = new Map<number, Map<'body' | Color, Emission>>();
+                            for (const piece of snapshot.pieces) {
+                                if (piece.kind === 'axis' && reset && axisIntensity > 0) {
+                                    const strength = 0.6 + 0.4 * Math.sin(reset.progress * Math.PI) ** 2;
+                                    emission.set(
+                                        piece.id,
+                                        new Map([
+                                            [
+                                                'body',
+                                                { color: axisColor, intensity: axisIntensity * strength, bloom: true },
+                                            ],
+                                        ]),
+                                    );
+                                } else if (stickerIntensity > 0 && piece.stickers.length) {
+                                    emission.set(
+                                        piece.id,
+                                        new Map(piece.stickers.map(({ color }) => [color, sticker])),
+                                    );
+                                }
+                            }
+                            return { emission };
+                        },
+                    },
+                ],
+            };
         },
     };
 }

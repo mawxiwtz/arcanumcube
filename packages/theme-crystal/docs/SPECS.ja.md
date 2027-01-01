@@ -32,3 +32,17 @@
 背景取得が有効で背景や他の物体がある場合、キューブが静止していても描画のたびにキューブを隠してシーンの色と深度を取得します。固定背景のデモでは、表示に変化がないときだけデモ側で描画を休止します。
 
 出射位置と方向から背景上の交点を求めます。奥行きのある背景には不透明な平面メッシュなどを使ってください。深度のない背景は出射点から一定距離で近似します。画面外や遮蔽物の裏側の情報は復元できません。背景を取得できない場合は環境光とアルファで合成します。検証には市松模様の平面を背後に置き、`ior: 1, density: 0` で模様のずれが消えることを確認できます。
+
+## ネイティブ WebGPU
+
+Three.js を使わない場合は、以下のサブパスから読み込みます。外部パスでは `cube.view.prepare({ camera, background: { color, depth } })` で先行パスのカラーと深度のビューを渡すと、背景が屈折します。深度は省略できます。背景を渡さない場合は環境光と透過を使います。
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
+import { crystalTheme } from '@arcanumcube/theme-crystal/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ canvas }), theme: crystalTheme() });
+await cube.init();
+```

@@ -2,8 +2,8 @@ import { createHistoryPanel } from './history-panel.js';
 import './style.css';
 import { version } from '../package.json';
 import { reflectionEnvironmentUrl as envMapUrl } from '@arcanumcube/arcanumcube/view';
-import { defaultTheme, shortenSolution } from '@arcanumcube/arcanumcube';
-import { createDisplay } from './display.js';
+import { resetExplosion } from '@arcanumcube/plugin-reset-explosion';
+import { defaultTheme, shortenSolution, type ArcanumCubeOptions } from '@arcanumcube/arcanumcube';
 import { parseInitialTwists } from './initial-twists.js';
 import { registerPwaUpdates } from './pwa-update.js';
 import { SolutionSteps } from './solution-steps.js';
@@ -19,14 +19,9 @@ import {
 } from './settings.js';
 import type { DemoSettings } from './settings.js';
 import type { Color, Twist } from '@arcanumcube/core';
-import { lightningEffect } from '@arcanumcube/plugin-effect-lightning';
 import { floatPieces } from '@arcanumcube/plugin-piece-float';
 import { goldSkin } from '@arcanumcube/plugin-skin-gold';
 import { pastelSkin } from '@arcanumcube/plugin-skin-pastel';
-import { artifactTheme } from '@arcanumcube/theme-artifact';
-import { clayTheme } from '@arcanumcube/theme-clay';
-import { fabricTheme } from '@arcanumcube/theme-fabric';
-import { gelatinousCubeTheme } from '@arcanumcube/theme-gelatinous-cube';
 import { realTheme } from '@arcanumcube/theme-real';
 
 // Suppress Safari's page pinch gesture alongside the viewport and touch-action rules.
@@ -51,7 +46,7 @@ const confirmSettingsButton = document.querySelector<HTMLButtonElement>('#confir
 const saveSettingsButton = document.querySelector<HTMLButtonElement>('#save-settings')!;
 const webGpuSupport = document.querySelector<HTMLOutputElement>('#webgpu-support')!;
 const webGpuRenderer = settingsForm.querySelector<HTMLInputElement>('input[name="renderer"][value="webgpu"]')!;
-const autoRenderer = settingsForm.querySelector<HTMLInputElement>('input[name="renderer"][value="auto"]')!;
+const threeRenderer = settingsForm.querySelector<HTMLInputElement>('input[name="renderer"][value="three"]')!;
 const scramble = document.querySelector<HTMLButtonElement>('#scramble')!;
 const undo = document.querySelector<HTMLButtonElement>('#undo')!;
 const reset = document.querySelector<HTMLButtonElement>('#reset')!;
@@ -81,25 +76,45 @@ stage.addEventListener(
     true,
 );
 
-async function demoTheme(theme: DemoSettings['theme']) {
+async function demoTheme(theme: DemoSettings['theme'], native: boolean) {
+    if (native) {
+        switch (theme) {
+            case 'earth':
+                return (await import('@arcanumcube/theme-earth/webgpu')).earthTheme();
+            case 'clay':
+                return (await import('@arcanumcube/theme-clay/webgpu')).clayTheme();
+            case 'fabric':
+                return (await import('@arcanumcube/theme-fabric/webgpu')).fabricTheme();
+        }
+    }
     switch (theme) {
         case 'earth':
             return (await import('@arcanumcube/theme-earth')).earthTheme();
         case 'gelatinous-cube':
-            return gelatinousCubeTheme({
+            return (
+                native
+                    ? await import('@arcanumcube/theme-gelatinous-cube/webgpu')
+                    : await import('@arcanumcube/theme-gelatinous-cube')
+            ).gelatinousCubeTheme({
                 geometry: { body: { bevelRadius: 0.001 } },
                 skin: { bodyColor: 0x83f06e, body: { opacity: 0.5 }, sticker: { opacity: 0.8 } },
             });
         case 'crystal':
-            return (await import('@arcanumcube/theme-crystal')).crystalTheme({ clarity: 1, density: 2.5 });
+            return (
+                native ? await import('@arcanumcube/theme-crystal/webgpu') : await import('@arcanumcube/theme-crystal')
+            ).crystalTheme({ clarity: 1, density: 2.5 });
         case 'real':
             return realTheme({ skin: { body: { envMapUrl }, sticker: { envMapUrl } } });
         case 'clay':
-            return clayTheme();
+            return (await import('@arcanumcube/theme-clay')).clayTheme();
         case 'fabric':
-            return fabricTheme();
+            return (await import('@arcanumcube/theme-fabric')).fabricTheme();
         case 'artifact':
-            return artifactTheme({
+            return (
+                native
+                    ? await import('@arcanumcube/theme-artifact/webgpu')
+                    : await import('@arcanumcube/theme-artifact')
+            ).artifactTheme({
                 skin: {
                     bodyColor: 0xffffff,
                     body: { envMapUrl, metalness: 0.79, roughness: 1 },
@@ -115,21 +130,25 @@ async function demoTheme(theme: DemoSettings['theme']) {
 }
 
 async function create(settings: DemoSettings, colors?: ArrayLike<number>, initialTwists?: readonly Twist[]) {
-    const selectedTheme = await demoTheme(settings.theme);
-    return createDisplay(stage, settings.renderer, {
+    const native = settings.renderer === 'webgpu';
+    const selectedTheme = await demoTheme(settings.theme, native);
+    const options: Omit<ArcanumCubeOptions, 'renderer'> = {
         theme: selectedTheme,
         wireframe: settings.wireframe,
-        shadowMap: settings.shadowMap,
-        glow: settings.glow,
+
         colors,
-        initialTwists,
         plugins: [
+            ...(native ? [resetExplosion()] : []),
             ...(settings.pastel ? [pastelSkin()] : []),
             ...(settings.gold ? [goldSkin({ skin: { body: { envMapUrl } } })] : []),
             ...(settings.float ? [floatPieces()] : []),
+            ...(native && settings.glow ? [(await import('@arcanumcube/plugin-effect-glow/webgpu')).glowEffect()] : []),
             ...(settings.lightning
                 ? [
-                      lightningEffect({
+                      (native
+                          ? await import('@arcanumcube/plugin-effect-lightning/webgpu')
+                          : await import('@arcanumcube/plugin-effect-lightning')
+                      ).lightningEffect({
                           ambient: {
                               count: [1, 6],
                               intensity: 0.65,
@@ -153,6 +172,13 @@ async function create(settings: DemoSettings, colors?: ArrayLike<number>, initia
             updateUndoButton();
         },
         onError: report,
+    };
+    if (native) return (await import('./native-display.js')).createNativeDisplay(stage, options, initialTwists ?? []);
+    return (await import('./display.js')).createDisplay(stage, {
+        ...options,
+        shadowMap: settings.shadowMap,
+        glow: settings.glow,
+        initialTwists,
     });
 }
 
@@ -247,6 +273,10 @@ function updateSettingsButtons() {
         return;
     }
     settingsFields.disabled = false;
+    const native = webGpuRenderer.checked;
+    const shadow = settingsForm.elements.namedItem('shadowMap') as HTMLInputElement;
+    shadow.disabled = native;
+    if (native) shadow.checked = false;
     const settings = readSettingsForm(settingsForm);
     doubleTwistsSwitch.disabled = !settings.shortenedSolution;
     confirmSettingsButton.disabled = !settingsDiffer(settings, activeSettings);
@@ -289,7 +319,7 @@ settingsButton.addEventListener('click', () => {
     void webGpuCheck.then((supported) => {
         webGpuSupport.value = supported ? 'Supported' : 'Not Supported';
         webGpuRenderer.disabled = !supported;
-        if (!supported && webGpuRenderer.checked) autoRenderer.checked = true;
+        if (!supported && webGpuRenderer.checked) threeRenderer.checked = true;
         updateSettingsButtons();
     });
 });
@@ -650,6 +680,10 @@ async function start() {
         .join(' ');
     if (await load(settings, initialTwists)) {
         if (urlNotice) status.textContent = urlNotice;
+    } else if (settings.renderer === 'webgpu') {
+        // Keep native selection explicit. The settings dialog can still switch to Three.
+        activeSettings = settings;
+        updateSettingsButtons();
     } else if (JSON.stringify(settings) !== JSON.stringify(defaultSettings)) {
         const error = status.textContent;
         if (await load(defaultSettings, initialTwists)) {

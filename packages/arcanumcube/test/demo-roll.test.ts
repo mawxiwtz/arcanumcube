@@ -2,7 +2,7 @@ import { equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { createCubeControls } from '../demo/cube-controls.js';
-import { ArcanumCube } from '../src/three.js';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { createPointerCanvas } from './pointer-canvas.js';
 
 for (const input of ['mouse', 'touch', 'trackpad']) {

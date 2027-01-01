@@ -2,7 +2,7 @@ import { ThreeCubeView } from './cube-view.js';
 import { Box3, Group, Matrix4, Vector3 } from 'three';
 import type { Camera, Mesh, Object3D } from 'three';
 import type { CubeSnapshot, Piece } from '@arcanumcube/core';
-import type { ModelBuilder, RenderFrame, RendererContext } from './plugin.js';
+import type { ModelBuilder, ModelContext, RenderFrame, RendererContext } from './plugin.js';
 import { defaultModel } from './lazy-default-model.js';
 import { createWireframe } from './three-wireframe.js';
 import { mountThreeEffects } from './three-scene-effects.js';
@@ -175,21 +175,22 @@ export function createThreeObjectView(
         }
     }
 
+    function drawEffects(camera: Camera) {
+        if (mounted?.active) {
+            root.updateWorldMatrix(true, true);
+            mounted.draw(camera);
+        }
+    }
     return {
-        drawEffects(camera: Camera) {
-            if (mounted?.active) {
-                root.updateWorldMatrix(true, true);
-                mounted.draw(camera);
-            }
-        },
+        drawEffects,
         async create(context: RendererContext) {
-            const definition = context.model ?? defaultModel;
-            if (definition.format !== 'three')
+            const { model: definition } = context;
+            if (definition && definition.format !== 'three' && definition.format !== 'mesh')
                 throw new Error(`Unsupported Three.js model format: ${definition.format}`);
             const { skin, geometry, dimensions, pieceSpacing: spacing = defaultPieceSpacing, signal } = context;
             pieceSpacing = spacing;
             setPose = createGroupPose(spacing, applyEffects);
-            const builder = (await definition.prepare({
+            const input: ModelContext = {
                 wireframe: context.wireframeColor !== undefined,
                 skin,
                 geometry,
@@ -197,7 +198,11 @@ export function createThreeObjectView(
                 pieceSpacing,
                 signal,
                 features: compute ? ['compute'] : [],
-            })) as ModelBuilder<ThreeCubeModel>;
+            };
+            const builder =
+                definition?.format === 'three'
+                    ? ((await definition.prepare(input)) as ModelBuilder<ThreeCubeModel>)
+                    : await defaultModel.prepare(input, { model: definition });
             let wireframe: Awaited<ReturnType<typeof createWireframe>>;
             try {
                 wireframe = await createWireframe(context.wireframeColor, Boolean(compute));
@@ -225,6 +230,8 @@ export function createThreeObjectView(
                         },
                     },
                     pieceSpacing,
+                    root,
+                    drawEffects,
                     canvas,
                     camera,
                 ),

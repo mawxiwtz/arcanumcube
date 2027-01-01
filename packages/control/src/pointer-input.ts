@@ -1,7 +1,13 @@
-import type { CubeControls } from './cube-controls.js';
+import type { Controls, Target } from './controls.js';
 
 /** The DOM owns capture only in standalone mode. External dispatchers own their gestures. */
-export function connectPointers(canvas: HTMLCanvasElement, controls: CubeControls) {
+export function connectPointers(
+    canvas: HTMLCanvasElement,
+    controls: Pick<
+        Controls<Target, unknown>,
+        'enabled' | 'cancel' | 'pointerDown' | 'pointerMove' | 'pointerCancel' | 'pointerUp'
+    >,
+) {
     const listener = new AbortController();
     const { signal } = listener;
     const root = canvas.ownerDocument.defaultView ?? canvas;

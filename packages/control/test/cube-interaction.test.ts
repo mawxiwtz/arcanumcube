@@ -1,10 +1,10 @@
-import { CubeControls } from '../src/index.js';
+import { CubeControls } from '../src/three.js';
 import { createCelestiaAdapter } from '../../arcanumcube/demo/celestia-adapter.js';
 import { deepEqual, equal, notEqual } from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { PerspectiveCamera } from 'three';
 import { CelestiaControls } from '@moonglow/celestia-controls/three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { createPointerCanvas } from '../../arcanumcube/test/pointer-canvas.js';
 
 interface PointerOptions extends PointerEventInit {

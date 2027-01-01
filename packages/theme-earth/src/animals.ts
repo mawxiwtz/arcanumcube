@@ -1,29 +1,51 @@
-import { Group, type Material } from 'three';
+import { EarthNode } from './scene.js';
 import { Shapes, random } from './shapes.js';
 import type { Settings } from './settings.js';
 
-export type Species = 'Macaw' | 'Gull' | 'Eagle' | 'Whale' | 'Camel' | 'Sailboat' | 'Yeti';
-export function animal(kind: Species, config: Settings, material: Material, scarf = 0xe82836) {
-    const root = new Group();
+export type Species = 'Macaw' | 'Gull' | 'Eagle' | 'Whale' | 'Camel' | 'Sailboat' | 'Yeti' | 'Airplane';
+export function animal(kind: Species, config: Settings, scarf = 0xe82836) {
+    const root = new EarthNode();
     root.name = kind;
     const p = config.props;
     const body = new Shapes();
     let resting = false;
     const motions: ((t: number, burst: number) => void)[] = [];
-    const fly = kind === 'Macaw' || kind === 'Gull' || kind === 'Eagle';
+    const fly = kind === 'Airplane' || kind === 'Macaw' || kind === 'Gull' || kind === 'Eagle';
     const scale =
         p.scale *
-        (fly
-            ? p.birdScale
-            : kind === 'Whale'
-              ? p.whaleScale
-              : kind === 'Camel'
-                ? p.camelScale
-                : kind === 'Yeti'
-                  ? p.yetiScale
-                  : p.shipScale);
+        (kind === 'Airplane'
+            ? p.airplaneScale
+            : fly
+              ? p.birdScale
+              : kind === 'Whale'
+                ? p.whaleScale
+                : kind === 'Camel'
+                  ? p.camelScale
+                  : kind === 'Yeti'
+                    ? p.yetiScale
+                    : p.shipScale);
     root.scale.setScalar(scale);
-    if (fly) {
+    if (kind === 'Airplane') {
+        const red = 0xe23926,
+            cream = 0xfff6d2;
+        body.rod([-0.19, 0, 0], [0.105, 0, 0], 0.014, 0.046, cream, 8);
+        body.rod([0.105, 0, 0], [0.148, 0, 0], 0.046, 0.032, red, 8);
+        body.oval(0.013, 0, 0.032, 0.052, 0.031, 0.034, 0x3c8cba, 8);
+        body.box(0.027, 0, 0.005, 0.08, 0.44, 0.013, cream);
+        for (const side of [-1, 1]) body.box(0.027, 0.199 * side, 0.005, 0.081, 0.044, 0.014, red);
+        body.box(-0.15, 0, 0.014, 0.054, 0.17, 0.012, red);
+        body.box(-0.16, 0, 0.042, 0.046, 0.011, 0.062, red);
+        const propeller = new Shapes();
+        propeller.box(0, 0, 0, 0.011, 0.022, 0.148, 0x343037);
+        propeller.oval(0.006, 0, 0, 0.02, 0.017, 0.017, 0xffc22d);
+        const rotor = propeller.mesh('Propeller');
+        rotor.position.x = 0.157;
+        root.add(rotor);
+        motions.push((t) => {
+            rotor.rotation.x = t * 28;
+            root.rotation.x = 0.18 * Math.sin(t * 1.37);
+        });
+    } else if (fly) {
         const tint = kind === 'Macaw' ? 0xff3829 : kind === 'Gull' ? 0xffffff : 0x673221;
         body.oval(0, 0, 0, 0.069, 0.027, 0.032, tint);
         body.oval(0.054, 0, 0.022, 0.03, 0.028, 0.026, kind === 'Eagle' ? 0xfffff7 : tint);
@@ -38,7 +60,7 @@ export function animal(kind: Species, config: Settings, material: Material, scar
                 [-0.063, 0.166 * sign, 0.023],
                 kind === 'Macaw' ? 0x2271cc : 0x303d58,
             );
-            const mesh = wing.mesh(material, 'Wing');
+            const mesh = wing.mesh('Wing');
             root.add(mesh);
             motions.push((t) => {
                 mesh.rotation.x = sign * (0.2 + Math.sin(t * 9) * (0.32 + 0.28 * Math.sin(t * 2)));
@@ -55,7 +77,7 @@ export function animal(kind: Species, config: Settings, material: Material, scar
             body.oval(0, 0.087 * sign, -0.014, 0.036, 0.071, 0.014, 0x345781);
             tail.tri([0.02, 0, 0], [-0.078, 0, 0], [-0.102, 0.103 * sign, 0.012], 0x28496a);
         }
-        const fin = tail.mesh(material, 'Fluke');
+        const fin = tail.mesh('Fluke');
         fin.position.x = -0.196;
         root.add(fin);
         const water = new Shapes();
@@ -63,7 +85,7 @@ export function animal(kind: Species, config: Settings, material: Material, scar
             water.rod([0, 0, 0], [i * 0.022, 0, 0.14 - Math.abs(i) * 0.016], 0.009, 0.005, 0xd5ffff, 5);
             water.oval(i * 0.032, 0, 0.165 - Math.abs(i) * 0.025, 0.012, 0.012, 0.015, 0xffffff, 5);
         }
-        const spray = water.mesh(material, 'Spout');
+        const spray = water.mesh('Spout');
         spray.position.set(0.043, 0, 0.056);
         root.add(spray);
         const rng = random(config.seed);
@@ -108,14 +130,15 @@ export function animal(kind: Species, config: Settings, material: Material, scar
             const arm = new Shapes();
             arm.rod([0, 0, 0], [0.012, side * 0.034, -0.108], 0.048, 0.036, fur);
             arm.oval(0.012, side * 0.034, -0.118, 0.037, 0.037, 0.041, skin);
-            const hand = arm.mesh(material, 'Arm');
+            const hand = arm.mesh('Arm');
             hand.position.set(0, side * 0.098, 0.201);
             const leg = new Shapes();
             leg.rod([0, 0, 0], [0, 0, -0.078], 0.045, 0.036, fur);
             leg.oval(0.017, 0, -0.084, 0.059, 0.043, 0.032, skin);
-            const foot = leg.mesh(material, 'Leg');
+            const foot = leg.mesh('Leg');
             foot.position.set(0, side * 0.047, 0.109);
-            root.add(hand, foot);
+            root.add(hand);
+            root.add(foot);
             motions.push((t, burst) => {
                 const stride = side * Math.sin(t * 6);
                 foot.rotation.y = stride * 0.39;
@@ -136,7 +159,7 @@ export function animal(kind: Species, config: Settings, material: Material, scar
             neck.oval(0.061, 0.024 * sign, 0.13, 0.006, 0.005, 0.006, 0x221c22);
             neck.rod([0.038, 0.013 * sign, 0.14], [0.026, 0.021 * sign, 0.17], 0.009, 0.003, fur);
         }
-        const head = neck.mesh(material, 'Neck');
+        const head = neck.mesh('Neck');
         head.position.set(0.08, 0, 0.15);
         root.add(head);
         motions.push((t, b) => {
@@ -147,7 +170,7 @@ export function animal(kind: Species, config: Settings, material: Material, scar
                 const leg = new Shapes();
                 leg.rod([0, 0, 0], [0, 0, -0.112], 0.019, 0.01, fur, 5);
                 leg.box(0.007, 0, -0.11, 0.038, 0.023, 0.018, 0x603421);
-                const limb = leg.mesh(material, 'Leg');
+                const limb = leg.mesh('Leg');
                 limb.position.set(x, y, 0.12);
                 root.add(limb);
                 motions.push((t) => {
@@ -167,7 +190,7 @@ export function animal(kind: Species, config: Settings, material: Material, scar
             root.rotation.y = Math.sin(t * 1.63) * 0.084;
         });
     }
-    const bodyMesh = body.mesh(material, 'Body');
+    const bodyMesh = body.mesh('Body');
     root.add(bodyMesh);
     return {
         kind,

@@ -1,5 +1,14 @@
-import { BufferGeometry, Float32BufferAttribute, Color, Vector3, Mesh, type Material } from 'three';
+import { cross, unit } from '@arcanumcube/arcanumcube/pose';
+import { computeMeshNormals } from '@arcanumcube/arcanumcube/geometry';
+import { Surface } from './scene.js';
 
+const channel = Array.from({ length: 256 }, (_, i) => {
+    const n = i / 255;
+    return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+});
+export function linearColor(hex: number): V {
+    return [channel[(hex >> 16) & 255], channel[(hex >> 8) & 255], channel[hex & 255]];
+}
 export type V = [number, number, number];
 export const tau = Math.PI * 2;
 export function random(seed: number) {
@@ -12,13 +21,12 @@ export function random(seed: number) {
 export const clamp = (n: number) => Math.max(0, Math.min(1, n));
 // Batch flat facets into one geometry per moving part or tile.
 export class Shapes {
-    readonly #color = new Color();
     readonly xyz: number[] = [];
     readonly rgb: number[] = [];
     tri(a: V, b: V, c: V, tint: number, shade = 1) {
         this.xyz.push(...a, ...b, ...c);
-        const color = this.#color.setHex(tint).multiplyScalar(shade);
-        for (let i = 0; i < 3; i++) this.rgb.push(color.r, color.g, color.b);
+        const [r, g, blue] = linearColor(tint);
+        for (let i = 0; i < 3; i++) this.rgb.push(r * shade, g * shade, blue * shade);
     }
     quad(a: V, b: V, c: V, d: V, tint: number, shade = 1) {
         this.tri(a, b, c, tint, shade);
@@ -26,16 +34,14 @@ export class Shapes {
     }
     // A frustum with an arbitrary axis, also used for tapered branches and limbs.
     rod(a: V, b: V, r: number, end: number, tint: number, sides = 6) {
-        const w = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
-        const u = new Vector3()
-            .crossVectors(w, Math.abs(w.z) < 0.95 ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0))
-            .normalize();
-        const v = w.clone().cross(u);
+        const w = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+        const u = unit(cross(w, Math.abs(w[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0]));
+        const v = cross(w, u);
         function point(o: V, radius: number, i: number): V {
             const angle = (tau * i) / sides;
             const x = Math.cos(angle) * radius,
                 y = Math.sin(angle) * radius;
-            return [o[0] + u.x * x + v.x * y, o[1] + u.y * x + v.y * y, o[2] + u.z * x + v.z * y];
+            return [o[0] + u[0] * x + v[0] * y, o[1] + u[1] * x + v[1] * y, o[2] + u[2] * x + v[2] * y];
         }
         for (let i = 0; i < sides; i++) {
             const p = point(a, r, i),
@@ -89,13 +95,10 @@ export class Shapes {
                 if (j < 2) this.tri(a, c, d, tint);
             }
     }
-    mesh(material: Material, name: string) {
-        const g = new BufferGeometry();
-        g.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
-        g.setAttribute('color', new Float32BufferAttribute(this.rgb, 3));
-        g.computeVertexNormals();
-        const mesh = new Mesh(g, material);
-        mesh.name = name;
-        return mesh;
+    mesh(name: string, hot = false) {
+        const positions = new Float32Array(this.xyz);
+        const indices = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
+        const normals = computeMeshNormals({ positions, indices });
+        return new Surface(name, { positions, normals, indices }, new Float32Array(this.rgb), hot);
     }
 }

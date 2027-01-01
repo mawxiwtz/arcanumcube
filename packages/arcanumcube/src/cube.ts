@@ -29,7 +29,9 @@ import type {
     ThemeFeature,
     TurnFrame,
 } from './plugin.js';
-type RendererSelection = RendererPlugin | readonly RendererPlugin[] | undefined;
+type RendererSelection = RendererPlugin | readonly RendererPlugin[];
+type ViewFor<R> = R extends RendererPlugin<string, unknown, infer V> ? V : CubeView;
+type CandidateView<S> = ViewFor<S extends readonly RendererPlugin[] ? S[number] : S>;
 type OutputFor<R> = R extends RendererPlugin<string, infer Output> ? Output : void;
 type CandidateOutput<S> = OutputFor<S extends readonly RendererPlugin[] ? S[number] : S>;
 
@@ -39,11 +41,11 @@ export interface ArcanumCubeOptions<S extends RendererSelection = RendererSelect
     readonly twist?: TwistOptions;
     readonly solver?: SolverPlugin;
     readonly plugins?: readonly ExtensionPlugin[];
-    readonly renderer?: S;
+    readonly renderer: S;
     readonly wireframe?: boolean;
     /** Wireframe line color in #RRGGBB format. Defaults to #00ff00. */
     readonly wireframeColor?: string;
-    /** Call update(timeMs) to drive an external clock. Omit to use requestAnimationFrame when available. */
+    /** Call update(timeMs) to drive an external clock. External renderers select this automatically. */
     readonly frameClock?: 'external';
     readonly container?: HTMLElement;
     readonly canvasFactory?: (rendererId: string) => HTMLCanvasElement;
@@ -70,7 +72,7 @@ export interface CubeContacts {
 
 const quarterTurnRadians = Math.PI / 2;
 
-export class ArcanumCube<const S extends RendererSelection = undefined> {
+export class ArcanumCube<const S extends RendererSelection = RendererSelection> {
     readonly #solver = new SolverClient();
     readonly #scanner = new ScannerClient();
     readonly #contacts = new Map<number, SurfaceContact>();
@@ -95,9 +97,9 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
         },
     };
 
-    get view(): CubeView {
-        if (!this.#renderer?.view) throw new Error('A view requires an initialized Three.js renderer');
-        return this.#renderer.view;
+    get view(): CandidateView<S> {
+        if (!this.#renderer?.view) throw new Error('A view requires an initialized renderer');
+        return this.#renderer.view as CandidateView<S>;
     }
 
     #core: ArcanumCubeCore;
@@ -140,6 +142,7 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
     readonly #noEffects: RenderFrame['effects'] = new Map();
 
     constructor(options: ArcanumCubeOptions<S>) {
+        if (!options?.renderer) throw new Error('A renderer is required');
         const { wireframe, wireframeColor } = options;
         if (
             wireframeColor !== undefined &&
@@ -148,6 +151,7 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
             throw new RangeError('Invalid wireframeColor. Expected #RRGGBB');
         }
         if (wireframe) this.#wireframeColor = wireframeColor ?? '#00ff00';
+
         this.#options = options;
         this.#frames = new FrameController(options.frameClock === 'external', (time) => this.render(time));
         this.#twistOptions = resolveTwistOptions(options.twist);
@@ -210,6 +214,8 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
             }
             signal.throwIfAborted();
         }
+        // The successful candidate determines the clock, including after fallback.
+        if (output.mode === 'external') this.#frames.external = true;
         this.#pieceSpacing = appearance.pieceSpacing;
         this.#renderer = renderer;
         this.#rendererId = rendererId;
@@ -235,7 +241,7 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
     // Record input immediately. Only drawing waits for the next frame.
     #invalidate(): void {
         this.#dirty = true;
-        if (this.#options.frameClock === 'external' || this.#animationFrame !== undefined) return;
+        if (this.#frames.external || this.#animationFrame !== undefined) return;
         if (typeof requestAnimationFrame !== 'function') return this.#requestRender();
         this.#pendingFrame ??= requestAnimationFrame(() => {
             this.#pendingFrame = undefined;
@@ -244,8 +250,7 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
     }
 
     #startFrameLoop(continuous: boolean): void {
-        if (!continuous || this.#options.frameClock === 'external' || typeof requestAnimationFrame !== 'function')
-            return;
+        if (!continuous || this.#frames.external || typeof requestAnimationFrame !== 'function') return;
         const draw = (time: number) => {
             this.#animationFrame = undefined;
             try {
@@ -288,7 +293,7 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
     }
 
     update(timeMs: number): void {
-        if (this.#options.frameClock !== 'external') return;
+        if (!this.#frames.external) return;
         if (!Number.isFinite(timeMs)) throw new RangeError('Invalid frame time');
         this.#externalTime = timeMs;
         if (this.#frames.active) this.#frames.tick(timeMs);
@@ -649,7 +654,7 @@ export class ArcanumCube<const S extends RendererSelection = undefined> {
         return (
             durationMs > 0 &&
             this.#supportsAnimation &&
-            (this.#options.frameClock === 'external' || typeof requestAnimationFrame === 'function')
+            (this.#frames.external || typeof requestAnimationFrame === 'function')
         );
     }
 

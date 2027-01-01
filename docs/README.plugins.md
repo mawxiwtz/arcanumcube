@@ -4,7 +4,7 @@
 
 ## Start with a piece animation
 
-Install `@arcanumcube/arcanumcube` and `@arcanumcube/core`. Add `three` for the built-in browser renderers. Export a factory that captures validated settings. Use `definePlugin` for type inference. It returns its input without registering or validating it.
+Install `@arcanumcube/arcanumcube` and `@arcanumcube/core`. Add `three` for `/three` or `/three-webgpu`. Export a factory that captures validated settings. Use `definePlugin` for type inference. It returns its input without registering or validating it.
 
 ```ts
 import { ArcanumCube, definePlugin } from '@arcanumcube/arcanumcube';
@@ -103,7 +103,7 @@ For scene effects, `prepare` returns `{ sample, continuous?, dispose? }`. Each `
 
 ## Renderers and models
 
-Renderer candidates run in order. Declare `capabilities`, `modelFormats` and `effectTarget` as needed. `RendererContext` supplies `getCanvas`, `requestRender`, model inputs and an abort signal. A static renderer can return a string in Node. For Three.js use `createThreeView` and `ThreeBackend` from `/view` and `createPiecePose` from `/three-pose`. Request one redraw with `context.requestRender?.()`. Geometry plugins can use the helpers in `/geometry` and return `undefined` for a fallback mesh.
+Renderer candidates run in order. Declare `capabilities`, `modelFormats` and `effectTarget` as needed. `RendererContext` supplies `getCanvas`, `requestRender`, model inputs and an abort signal. A static renderer can return a string in Node. For Three.js use `createThreeView` and `ThreeBackend` from `/three` and `createPiecePose` from `/three`. Request one redraw with `context.requestRender?.()`. Geometry plugins can use the helpers in `/geometry` and return `undefined` for a fallback mesh.
 
 For Three.js models, list interaction meshes in `ThreeCubeModel.pickables` and map them to piece IDs and colors with `getHit`. If decorations extend beyond the cube, set `interactionBounds` to a rest-pose `Box3` in model coordinates to constrain picking through gaps. Use `appearanceTargets` to apply appearance effects to display-only meshes.
 

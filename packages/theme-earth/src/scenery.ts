@@ -1,4 +1,4 @@
-import type { Material, Group } from 'three';
+import { EarthNode } from './scene.js';
 import { Shapes, random, tau, type V } from './shapes.js';
 import { elevation, island, waterway, type Tick } from './terrain.js';
 import type { Settings } from './settings.js';
@@ -8,15 +8,7 @@ export interface Obstacle {
     y: number;
     r: number;
 }
-export function decorate(
-    root: Group,
-    face: number,
-    cx: number,
-    cy: number,
-    config: Settings,
-    material: Material,
-    ticks: Tick[],
-) {
+export function decorate(root: EarthNode, face: number, cx: number, cy: number, config: Settings, ticks: Tick[]) {
     const props = config.props;
     if (!props.scale) return [];
     const rng = random(config.seed + face * 2047 + cx * 137 + cy * 317);
@@ -162,9 +154,9 @@ export function decorate(
                 5,
             );
         }
-    if (s.xyz.length) root.add(s.mesh(material, 'Scenery'));
+    if (s.xyz.length) root.add(s.mesh('Scenery'));
     if (leaves.xyz.length) {
-        const canopy = leaves.mesh(material, 'Canopy');
+        const canopy = leaves.mesh('Canopy');
         root.add(canopy);
         if (config.motion.wind)
             ticks.push((t) => {
@@ -174,15 +166,7 @@ export function decorate(
     return blocks;
 }
 
-export function weather(
-    root: Group,
-    face: number,
-    cx: number,
-    cy: number,
-    config: Settings,
-    material: Material,
-    ticks: Tick[],
-) {
+export function weather(root: EarthNode, face: number, cx: number, cy: number, config: Settings, ticks: Tick[]) {
     if (!config.motion.weather) return;
     const snow = face === 0,
         fire = face === 2;
@@ -197,10 +181,10 @@ export function weather(
         s.oval(0, 0, 0, r, r, r, shade, 4);
         return { start, end: s.xyz.length / 3, x: rng() - 0.5, y: rng() - 0.5, p: rng(), cloud: fire && i % 3 === 0 };
     });
-    const mesh = s.mesh(material, snow ? 'Snowfall' : fire ? 'Plume' : 'Sand');
-    mesh.frustumCulled = false;
+    const mesh = s.mesh(snow ? 'Snowfall' : fire ? 'Plume' : 'Sand');
+
     root.add(mesh);
-    const attr = mesh.geometry.getAttribute('position');
+    const positions = mesh.mesh.positions;
     const animate: Tick = (t, burst) => {
         for (const item of particles) {
             const f = (item.p + t * (snow ? 0.31 : fire ? (item.cloud ? 0.4 : 0.83) : 0.28)) % 1;
@@ -210,10 +194,13 @@ export function weather(
                 ? elevation(config, 2, -0.04, 0.08) + f * (0.33 + burst * 0.24)
                 : elevation(config, face, cx + x, cy + y) + (snow ? (1 - f) * 0.48 : 0.04);
             const scale = Math.sin(Math.PI * f) * (1 + burst) * (item.cloud ? f * 1.6 : 1);
-            for (let i = item.start; i < item.end; i++)
-                attr.setXYZ(i, s.xyz[3 * i] * scale + x, s.xyz[3 * i + 1] * scale + y, s.xyz[3 * i + 2] * scale + z);
+            for (let i = item.start; i < item.end; i++) {
+                positions[3 * i] = s.xyz[3 * i] * scale + x;
+                positions[3 * i + 1] = s.xyz[3 * i + 1] * scale + y;
+                positions[3 * i + 2] = s.xyz[3 * i + 2] * scale + z;
+            }
         }
-        attr.needsUpdate = true;
+        mesh.revision++;
     };
     animate(0, 0);
     ticks.push(animate);

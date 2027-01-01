@@ -1,4 +1,5 @@
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { piecePose, rotate, add, scale } from '@arcanumcube/arcanumcube/pose';
+import type { Vector } from '@arcanumcube/core';
 import type { Piece } from '@arcanumcube/core';
 import type { TurnFrame } from '@arcanumcube/arcanumcube/plugin';
 
@@ -13,7 +14,7 @@ export function createLattice(
     volume: number,
     halfSize = defaultHalfSize,
 ) {
-    const nodes: Vector3[] = [];
+    const nodes: Vector[] = [];
     const boundary: number[] = [];
     const step = (2 * halfSize) / (size - 1);
     const last = size - 1;
@@ -21,7 +22,7 @@ export function createLattice(
         for (let y = 0; y < size; y++)
             for (let x = 0; x < size; x++) {
                 if ([x, y, z].some((value) => value === 0 || value === last)) boundary.push(nodes.length);
-                nodes.push(new Vector3(x * step - halfSize, y * step - halfSize, z * step - halfSize));
+                nodes.push([x * step - halfSize, y * step - halfSize, z * step - halfSize]);
             }
 
     const elementEdges = new Map<string, Constraint>();
@@ -54,7 +55,7 @@ export function createLattice(
                             if (!elementEdges.has(key)) {
                                 elementEdges.set(key, {
                                     nodes: [from, to],
-                                    rest: nodes[from].distanceTo(nodes[to]),
+                                    rest: Math.hypot(...add(nodes[from], scale(nodes[to], -1))),
                                     compliance: edgeCompliance,
                                 });
                             }
@@ -80,30 +81,12 @@ export function adhesionConstraints(
 ): Constraint[] {
     if (adhesion === 0) return [];
     const sites = new Map<string, { slot: number; node: number }[]>();
-    const matrix = new Matrix4();
-    const rotation = new Quaternion();
-    const point = new Vector3();
-    const center = new Vector3();
-    const home = new Vector3();
     const bonds: Constraint[] = [];
     for (const [slot, piece] of pieces.entries()) {
-        center.set(...piece.position);
-        if (piece.orientation) {
-            matrix.makeBasis(...(piece.orientation.map((axis) => new Vector3(...axis)) as [Vector3, Vector3, Vector3]));
-            rotation.setFromRotationMatrix(matrix);
-        } else {
-            rotation.setFromUnitVectors(home.set(...piece.home), center);
-        }
+        const { quaternion } = piecePose(piece);
         for (const i of lattice.boundary) {
-            point
-                .copy(lattice.nodes[i])
-                .multiplyScalar(0.5 / lattice.halfSize)
-                .applyQuaternion(rotation)
-                .add(center);
-            const key = point
-                .toArray()
-                .map((value) => Math.round(value * 1000))
-                .join(',');
+            const point = add(piece.position, rotate(quaternion, scale(lattice.nodes[i], 0.5 / lattice.halfSize)));
+            const key = point.map((value) => Math.round(value * 1000)).join(',');
             const site = sites.get(key) ?? [];
             for (const other of site) {
                 const neighbor = pieces[other.slot];

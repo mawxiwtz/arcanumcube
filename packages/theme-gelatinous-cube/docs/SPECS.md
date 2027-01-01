@@ -9,10 +9,12 @@ The central axis uses the same body material and size as the other pieces and pa
 A soft-body theme for Arcanum Cube. Its translucent green pieces dent under a press and transfer that motion to their neighbors. Stickers deform with the corresponding piece. During a twist, weak bonds stretch across the layer boundary and release at the host's turn commit threshold.
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { gelatinousCubeTheme } from '@arcanumcube/theme-gelatinous-cube';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     theme: gelatinousCubeTheme({
         geometry: { body: { bevelRadius: 0.065 } },
@@ -24,7 +26,7 @@ const cube = new ArcanumCube({
 await cube.init();
 ```
 
-The theme uses WebGPU Compute when the renderer provides it, and uses the CPU on WebGL or a WebGPU renderer running its WebGL fallback. The host tries WebGPU then WebGL when `renderer` is omitted. The CPU path caps solver iterations at four and uses fewer vertices to reduce load. The demo exposes the theme as **Gelatinous Cube**.
+Three.js WebGPU can use compute shaders. The Three.js WebGL fallback uses a CPU solver with up to four iterations and a lower vertex count. Select the fallback explicitly with `renderer: [threeWebgpuRenderer(), threeRenderer()]`. The demo exposes the theme as **Gelatinous Cube**.
 
 | Group         | Options and defaults                                                                                                                                                                              |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,3 +38,17 @@ The theme uses WebGPU Compute when the renderer provides it, and uses the CPU on
 The initial press is anchored to the piece selected on its undeformed surface. A touch or pen supplies pressure when available. Switching to a two-finger orbit releases the press.
 
 Explicit common `geometry` and `skin` properties on the cube override the corresponding theme defaults. Physics and interaction are configured through the theme factory.
+
+## Native WebGPU
+
+Use these imports to render without Three.js. The shared CPU solver handles pressure, adhesion and recovery with up to four constraint iterations per step. A WebGPU vertex shader deforms the bodies and stickers together.
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
+import { gelatinousCubeTheme } from '@arcanumcube/theme-gelatinous-cube/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ canvas }), theme: gelatinousCubeTheme() });
+await cube.init();
+```

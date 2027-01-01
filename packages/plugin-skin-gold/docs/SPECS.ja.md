@@ -9,9 +9,11 @@
 ピースのボディをメタリックな金色にします。スティッカーには選択中のテーマやスキンの配色が適用されます。反射にはsRGBの正距円筒画像を指定できます。デモの **Gold** はRealテーマと同じカフェの環境画像を使います。
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { goldSkin } from '@arcanumcube/plugin-skin-gold';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     plugins: [goldSkin({ skin: { body: { envMapUrl: '/textures/studio.png' } } })],
 });

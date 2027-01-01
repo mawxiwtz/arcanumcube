@@ -7,10 +7,12 @@
 Use `clayTheme()` from `@arcanumcube/theme-clay` to give the piece bodies and stickers a matte clay finish. Press a surface to dent the body and sticker together. Dents recover after release, and new presses can deepen a dent while it is recovering.
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { clayTheme } from '@arcanumcube/theme-clay';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     theme: clayTheme({
         hardness: 0.5,

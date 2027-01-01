@@ -1,6 +1,6 @@
 import { getFaceNormal } from '@arcanumcube/core';
 import { Box3, Matrix4, Vector3 } from 'three';
-import type { ThreeEffectContext } from '@arcanumcube/arcanumcube/view';
+import type { ThreeEffectContext } from '@arcanumcube/arcanumcube/three';
 import { random } from './random.js';
 import type { SurfaceDischarge, SurfaceSticker } from './lightning-types.js';
 

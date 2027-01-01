@@ -9,7 +9,7 @@ import {
     Texture,
     TextureLoader,
 } from 'three';
-import { loadSurfaceEnvironment, reflectionEnvironmentUrl } from '../src/view.js';
+import { loadSurfaceEnvironment, reflectionEnvironmentUrl } from '../src/three.js';
 
 test('built-in reflections share one HDR texture per model and dispose it once', async () => {
     const env = await loadSurfaceEnvironment(

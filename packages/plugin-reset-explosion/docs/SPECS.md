@@ -5,13 +5,11 @@
 ## Usage
 
 ```ts
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { resetExplosion } from '@arcanumcube/plugin-reset-explosion';
 
-const cube = new ArcanumCube({
-    container,
-    plugins: [resetExplosion()],
-});
+const cube = new ArcanumCube({ renderer: webgpuRenderer(), container, plugins: [resetExplosion()] });
 ```
 
 | Option       | Behaviour                                                                                                                                                                              |

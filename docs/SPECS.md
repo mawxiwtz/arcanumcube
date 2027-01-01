@@ -22,6 +22,8 @@ A cube consists of 26 visible pieces and one internal axis piece. The puzzle coo
 
 ## Display and plugins
 
+The demo defaults to **Three**, which tries Three.js WebGPU and falls back to Three.js WebGL. **WebGPU** uses native WebGPU exclusively. Version 0.3.0 requires an explicit `renderer`.
+
 `init()` tries configured renderers in order. The host manages canvases created for `container`. The caller owns a supplied canvas. `dispose()` stops pending operations and releases resources.
 
 Use `renderer` for ordered candidates, `theme` for one theme, `plugins` for skin, geometry, model, appearance, animation and effect, and `solver` and `scanner` for independent algorithms.
@@ -43,7 +45,7 @@ The display library advances turns and resets. [Controls](../packages/control/do
 | `frameClock: 'external'`           | Lets the application supply time through `cube.update(timeMs)`. The default uses browser `requestAnimationFrame`.                |
 | `CubeControls.enabled`             | Enables manual layer input.                                                                                                      |
 
-WebGL, WebGPU and the external scene entry point `/three` support animations. The last uses an external clock. See the [display specification](../packages/arcanumcube/docs/SPECS.md#render-timing) and [custom renderer example](README.plugins.md#render-timing).
+All three renderers support animations. Set `mode: 'external'` for the host clock. See the [display specification](../packages/arcanumcube/docs/SPECS.md#render-timing) and [custom renderer example](README.plugins.md#render-timing).
 
 ## Operations
 
@@ -80,7 +82,7 @@ A reset interrupts an active turn and starts from the committed state. Concurren
 
 The dialog shows **Renderer**, **WebGPU Support**, **Wireframe**, **Shadow Map**, **Enable Momentum**, **Solver**, **Shortened Solution**, **Allow Double Twist in Solution**, **Theme**, and **Plugins** in that order. The Plugins list scrolls vertically within its box. The footer shows the version, **Save**, and **OK**.
 
-Renderer defaults to **Auto**, Solver to **Kociemba**, and Theme to **Default**. Wireframe, Shadow Map, and the plugins default to off. Enable Momentum defaults to on and adds inertia to camera gestures. Shadow Map enables self-shadowing on the cube in WebGL and WebGPU. Wireframe temporarily disables shadows without changing the saved setting. Shortened Solution defaults to on. Allow Double Twist in Solution defaults to off and is available while shortening is on. **OK** applies changes to the current session. **Save** stores them on the current device for the next launch.
+Renderer defaults to **Three**, Solver to **Kociemba**, and Theme to **Default**. Wireframe, Shadow Map, and the plugins default to off. Enable Momentum defaults to on and adds inertia to camera gestures. Shadow Map enables self-shadowing on the cube in WebGL and WebGPU. Wireframe temporarily disables shadows without changing the saved setting. Shortened Solution defaults to on. Allow Double Twist in Solution defaults to off and is available while shortening is on. **OK** applies changes to the current session. **Save** stores them on the current device for the next launch.
 
 **Solve** shows both sequences when shortening is on. Play and Step use the shortened sequence in that mode and the original sequence when shortening is off. **Scramble** generates 25 quarter-turns. The double-twist setting applies to solution shortening.
 

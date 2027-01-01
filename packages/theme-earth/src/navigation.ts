@@ -1,6 +1,6 @@
-import { Quaternion, Vector3, type Group, type Material } from 'three';
 import type { CubeSnapshot } from '@arcanumcube/core';
-import { createPiecePose } from '@arcanumcube/arcanumcube/three-pose';
+import type { EarthNode } from './scene.js';
+import { add, axes, axisAngle, dot, product, rotate, piecePose, type Quaternion } from '@arcanumcube/arcanumcube/pose';
 import { dragon } from './dragon.js';
 import { animal, type Species } from './animals.js';
 import type { Settings } from './settings.js';
@@ -16,55 +16,52 @@ export interface Tile {
     color: number;
     cx: number;
     cy: number;
-    land: Group;
-    base: Group;
+    land: EarthNode;
+    base: EarthNode;
     blocks: Obstacle[];
     links: Map<number, Crossing>;
     target: number;
     start: number;
 }
 
+function inverse([x, y, z, w]: Quaternion): Quaternion {
+    return [-x, -y, -z, w];
+}
 const quarter = Math.PI / 2;
 function yaw(q: Quaternion) {
-    return Math.round((2 * Math.atan2(q.z, q.w)) / quarter) * quarter;
+    return Math.round((2 * Math.atan2(q[2], q[3])) / quarter) * quarter;
 }
 
 // Build the four local exits from committed poses, including visual center rotations.
 export function connect(tiles: Tile[], snapshot: CubeSnapshot, clear: boolean) {
-    const up = new Vector3(0, 0, 1);
-    const pose = createPiecePose(1);
+    const up = axes[2];
     const solved = snapshot.colors.every((c, i) => c === snapshot.colors[i - (i % 9)]);
-    const poses = new Map(
-        snapshot.pieces.map((piece) => {
-            const pos = new Vector3(),
-                q = new Quaternion();
-            pose(piece, pos, q);
-            return [piece.id, { pos, q }];
-        }),
-    );
-    const reference = poses.get(snapshot.pieces.find((p) => p.kind === 'corner')!.id)!.q;
+    const poses = new Map(snapshot.pieces.map((piece) => [piece.id, piecePose(piece, 1)]));
+    const reference = poses.get(snapshot.pieces.find((p) => p.kind === 'corner')!.id)!.quaternion;
     const frames = tiles.map((tile) => {
-        const { pos, q } = poses.get(tile.id)!;
-        const basis = q.clone().multiply(tile.base.quaternion);
+        const { position: pos, quaternion: q } = poses.get(tile.id)!;
+        let basis = product(q, tile.base.basis);
         if (clear) tile.target = 0;
         tile.start = tile.target;
         if (solved && !tile.cx && !tile.cy) {
-            const goal = yaw(basis.clone().invert().multiply(reference).multiply(tile.base.quaternion));
+            const goal = yaw(product(product(inverse(basis), reference), tile.base.basis));
             const delta = goal - tile.start;
             tile.target += Math.atan2(Math.sin(delta), Math.cos(delta));
         }
-        basis.multiply(new Quaternion().setFromAxisAngle(up, tile.target));
+        basis = product(basis, axisAngle(up, tile.target));
         tile.links.clear();
-        return { tile, pos, basis, normal: up.clone().applyQuaternion(basis) };
+        return { tile, pos, basis, normal: rotate(basis, up) };
     });
     for (const { tile, pos, basis, normal } of frames) {
         for (const dir of [1, -1, 2, -2]) {
-            const next = new Vector3(dir % 2, Math.trunc(dir / 2), 0).applyQuaternion(basis).add(pos).round();
+            const next = add(rotate(basis, [dir % 2, Math.trunc(dir / 2), 0]), pos).map(Math.round);
             const other = frames.find(
-                (f) => f.tile.color === tile.color && f.pos.equals(next) && f.normal.dot(normal) > 0.999,
+                (f) =>
+                    f.tile.color === tile.color &&
+                    f.pos.every((v, i) => v === next[i]) &&
+                    dot(f.normal, normal) > 0.999,
             );
-            if (other)
-                tile.links.set(dir, { to: other.tile, angle: yaw(other.basis.clone().invert().multiply(basis)) });
+            if (other) tile.links.set(dir, { to: other.tile, angle: yaw(product(inverse(other.basis), basis)) });
         }
     }
     return solved;
@@ -93,7 +90,7 @@ function step(tile: Tile, x: number, y: number, angle: number, fly: boolean) {
     return { tile, x, y, angle };
 }
 
-export function residents(tiles: Tile[], config: Settings, material: Material) {
+export function residents(tiles: Tile[], config: Settings) {
     const movers: ((dt: number, time: number, burst: number) => void)[] = [];
     function add(
         kind: Species | 'Dragon',
@@ -106,7 +103,7 @@ export function residents(tiles: Tile[], config: Settings, material: Material) {
         speed: number,
         scarf?: number,
     ) {
-        const actor = kind === 'Dragon' ? dragon(config, material) : animal(kind, config, material, scarf);
+        const actor = kind === 'Dragon' ? dragon(config) : animal(kind, config, scarf);
         const { root, fly } = actor;
         if (!actor.scale) return;
         const tile = tiles.find((t) => t.color === color && t.cx === cx && t.cy === cy)!;
@@ -137,7 +134,12 @@ export function residents(tiles: Tile[], config: Settings, material: Material) {
             const z = fly
                 ? config.props.flightHeight + 0.055 * Math.sin(t * 2) + burst * 0.18
                 : elevation(config, color, home.cx + px, home.cy + py, config.motion.water ? time : 0);
-            const clearance = kind === 'Dragon' ? elevation(config, color, home.cx + px, home.cy + py) : 0;
+            const clearance =
+                kind === 'Airplane'
+                    ? 0.19
+                    : kind === 'Dragon'
+                      ? elevation(config, color, home.cx + px, home.cy + py)
+                      : 0;
             root.position.set(px, py, z + clearance);
             root.rotation.z = yaw;
         });
@@ -154,6 +156,7 @@ export function residents(tiles: Tile[], config: Settings, material: Material) {
     add('Yeti', 0, 1, 0, -0.04, -0.29, -1.85, 0.125, 0x6037cc);
     add('Camel', 3, 1, 0, 0, 0, 1.8, 0.17);
     add('Dragon', 2, -1, 0, 0.18, -0.13, 0.35, 0.36);
+    add('Airplane', 5, 1, -1, 0.12, 0.04, 2.55, 0.56);
     return (dt: number, time: number, burst: number) => {
         for (const move of movers)
             move(config.motion.animals ? dt : 0, config.motion.animals ? time : 0, config.motion.animals ? burst : 0);

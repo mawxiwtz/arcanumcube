@@ -2,7 +2,7 @@ import { inspectModel } from './inspect-model.js';
 import { deepEqual, equal, notEqual, ok } from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, PerspectiveCamera, Quaternion, Raycaster, Scene, Vector3 } from 'three';
-import { ArcanumCube, ArcanumCubeObject } from '../src/three.js';
+import { ArcanumCube, ArcanumCubeObject } from '../../arcanumcube/test/scene-cube.js';
 import { definePlugin } from '../src/plugin.js';
 
 test('two scene cubes share an external clock and only the affected layer is updated', async () => {

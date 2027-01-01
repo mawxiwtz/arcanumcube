@@ -4,23 +4,23 @@
 
 ## Entry points and environments
 
-| Entry point                                 | Purpose                                                                                         |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `@arcanumcube/arcanumcube`                  | `ArcanumCube` and the public plugin API. Runs in browsers and Node.js.                          |
-| `@arcanumcube/arcanumcube/three`            | External scene `ArcanumCube` and `ArcanumCubeObject`.                                           |
-| `@arcanumcube/arcanumcube/webgl`, `/webgpu` | Built-in `webgl()` and `webgpu()` renderer factories.                                           |
-| `@arcanumcube/arcanumcube/plugin`           | Plugin types and the `definePlugin()` helper.                                                   |
-| `@arcanumcube/arcanumcube/view`             | Shared `createThreeView()`, `ThreeOptions`, and `ThreeBackend` for external Three.js renderers. |
-| `@arcanumcube/arcanumcube/geometry`         | Mesh types and utilities that work without Three.js.                                            |
-| `@arcanumcube/arcanumcube/three-pose`       | `createPiecePose()` for computing piece transforms.                                             |
-
-The host owns a core instance. Its color and move formats follow `@arcanumcube/core`. WebGL and WebGPU renderers are built into the host with Three.js as an optional peer. A static renderer can produce output in Node.js without Three.js.
+| Entry point                             | Purpose                                                                |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| `@arcanumcube/arcanumcube`              | `ArcanumCube` and the public plugin API. Runs in browsers and Node.js. |
+| `@arcanumcube/arcanumcube/three`        | `threeRenderer()` · Three.js WebGL                                     |
+| `@arcanumcube/arcanumcube/three-webgpu` | `threeWebgpuRenderer()` · Three.js WebGPU                              |
+| `@arcanumcube/arcanumcube/webgpu`       | `webgpuRenderer()` · Native WebGPU                                     |
+| `@arcanumcube/arcanumcube/plugin`       | `definePlugin()`, `defineTheme()`                                      |
+| `@arcanumcube/arcanumcube/view`         | `CubeView`, `CubeHit`, `Ray`, `createPicker()`                         |
+| `@arcanumcube/arcanumcube/geometry`     | `MeshData`, `createMeshBuffers()`                                      |
+| `@arcanumcube/arcanumcube/model`        | `MeshModel`, `meshModel()`, `defaultMesh()`                            |
+| `@arcanumcube/arcanumcube/pose`         | `CubePose`, `piecePose()`                                              |
 
 ## Host API
 
 | Option                        | Behavior                                                                                                                            |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `renderer`                    | A configured renderer or an ordered list of renderer candidates. When omitted, the host tries WebGPU followed by WebGL.             |
+| `renderer`                    | Required. Supply a renderer or an ordered array of candidates.                                                                      |
 | `twist`                       | Configure duration, easing, commit angle and settle duration.                                                                       |
 | `frameClock`                  | Set to `'external'` to supply timestamps from the application.                                                                      |
 | `container`, `canvasFactory`  | Supply a fresh canvas per GPU renderer candidate. The host appends and removes canvases it creates for the container.               |
@@ -61,11 +61,11 @@ Timed `twist()`, `undo()`, `scramble()`, `TwistSession.release()` and `reset()` 
 
 An animated reset also requires a reset animation plugin. If any requirement is missing, the operation completes immediately. Multiple moves emit one `batch`, reset skips animation preparation, and the manual turn threshold still applies.
 
-| Renderer                         | Timed operations                      | Time source                                                                  |
-| -------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------- |
-| Built-in WebGL and WebGPU        | Supported                             | Browser by default                                                           |
-| `@arcanumcube/arcanumcube/three` | Supported                             | The application calls `cube.update(timeMs, camera)` each frame               |
-| Custom renderer                  | `supportsAnimation` defaults to false | Browser by default. Set `frameClock: 'external'` on the cube to supply time. |
+| Renderer                  | Timed operations                      | Time source                                                                  |
+| ------------------------- | ------------------------------------- | ---------------------------------------------------------------------------- |
+| Built-in WebGL and WebGPU | Supported                             | Browser by default                                                           |
+| `mode: 'external'`        | Supported                             | The application calls `cube.update(timeMs)` each frame                       |
+| Custom renderer           | `supportsAnimation` defaults to false | Browser by default. Set `frameClock: 'external'` on the cube to supply time. |
 
 With an external clock, keep calling `cube.update(timeMs)` with increasing timestamps in milliseconds while an operation is pending. The last update supplies the start time, or the first update if there was none. `render(timeMs)` draws the current state. Use `update` to advance the animation.
 
@@ -94,9 +94,9 @@ if (session) {
 
 `preview(move, fraction)` records the nonnegative fraction of the specified turn synchronously. Values above 1 are allowed. On `release()` the layer settles to the full turn only if the absolute angle strictly exceeds the threshold, otherwise it returns to rest. Themes receive the same decision in `TurnFrame.pastCommitThreshold`. Use `clear()` to remove the preview while keeping the session open and `cancel()` to discard it. Reset and disposal also make `active` false. Calling `preview()` on an inactive session throws.
 
-After Three.js renderer initialization, `cube.view.pick(raycaster)` returns the piece, logical face, world-space `point`, cube-space `localPoint` and `normal`, and piece-space `piecePoint` and `pieceNormal`. A fallback hit through a gap has no `intersection`. Use `getBounds(target)` for cube-space bounds, `getWorldMatrix(target)` for the cube-to-world transform and `getPieceMatrix(id, target)` for the piece-to-cube transform. Built-in renderers also supply `canvas` and `camera`. For these queries in TypeScript, install `@types/three` and include types from `@arcanumcube/arcanumcube/view`, `/three` or `@arcanumcube/control`.
+After Three.js renderer initialization, `cube.view.pick(raycaster)` returns the piece, logical face, world-space `point`, cube-space `localPoint` and `normal`, and piece-space `piecePoint` and `pieceNormal`. A fallback hit through a gap has no `intersection`. Use `getBounds(target)` for cube-space bounds, `getWorldMatrix(target)` for the cube-to-world transform and `getPieceMatrix(id, target)` for the piece-to-cube transform. Built-in renderers also supply `canvas` and `camera`. For these queries in TypeScript, install `@types/three` and include types from `@arcanumcube/arcanumcube/three`.
 
-In the demo and built-in WebGL and WebGPU views, the camera moves back if the initial pose would span more than 75% of the canvas width. Resizing recalculates this fit from the initial pose. Rotation and zoom can exceed 75%. Cameras in external Three.js scenes remain under application control.
+In the built-in Three.js views, the camera moves back if the initial pose would span more than 75% of the canvas width. Resizing recalculates this fit from the initial pose. Rotation and zoom can exceed 75%. Cameras in external Three.js scenes remain under application control.
 
 Use `cube.contacts.set(id, { pieceId, position, normal, pressure, pointerType })` with piece-space triples. Keep the position array stable during pressure changes. Remove contacts with `delete(id)` or `clear()`.
 
@@ -157,25 +157,21 @@ Register effects defined with `defineEffectPlugin<Data>()` in the appearance-bas
 
 A renderer declares its `effectTarget` and mounts `context.sceneEffects` using the target's context. Missing targets trigger candidate fallback. Custom targets extend `EffectTargets` in `@arcanumcube/arcanumcube/plugin`. The renderer calls each mounted effect's `update()` before drawing and disposes the mounted views before releasing its backend. The host releases animation state through its optional `dispose()`.
 
-The official renderers provide the `three` target. Its context is exported from `@arcanumcube/arcanumcube/view`. Each effect gets a dedicated model-local group. During `update`, it can query the current piece-to-model matrices, base sticker bounds in piece coordinates, and the camera position in model coordinates. A WebGPU backend also supplies its compute dispatcher. Camera-only redraws reuse the previously sampled data with current view transforms.
+The Three.js renderers provide the `three` target. Its context is exported from `@arcanumcube/arcanumcube/three`. Each effect gets a dedicated model-local group. During `update`, it can query the current piece-to-model matrices, base sticker bounds in piece coordinates, and the camera position in model coordinates. A WebGPU backend also supplies its compute dispatcher. Camera-only redraws reuse the previously sampled data with current view transforms.
 
 A Three.js model can implement `update({ snapshot, frame, contacts, compute, pieceSpacing })` to update its geometry after piece transforms and before rendering. A contact is anchored in the selected piece's local coordinates at pointer down and carries pressure while active. A model can set `continuous: true` to receive idle updates. Model preparation receives the `compute` feature only on an initialized compute-capable backend. A model can use `frame.turn.pastCommitThreshold` to synchronize a visual transition with the host's turn threshold.
 
 ## Built-in browser renderers
 
-Use `@arcanumcube/arcanumcube/webgl` or `@arcanumcube/arcanumcube/webgpu` to select one explicitly. `webgpu({ allowWebGLFallback: true })` also permits Three.js to use its internal WebGL fallback.
+Pass a renderer explicitly. Use `[threeWebgpuRenderer(), threeRenderer()]` to try Three.js WebGPU then WebGL on separate canvases. Native `/webgpu` has no Three.js imports.
 
-`webgpu({ device })` uses an existing `GPUDevice` for drawing and compute dispatched through the renderer. Each cube has its own renderer and canvas. The factory restores the app's `device.onuncapturederror` when Three.js initialization finishes. The app owns device destruction and recovery after loss. Combining `device` with `allowWebGLFallback: true` throws at factory creation. If the supplied device cannot be used, that renderer candidate fails initialization. Explicit candidate arrays still run in order.
+Standalone mode takes a canvas or container. Setting `mode: 'external'` selects the host clock automatically. Native external mode requires `device` and `colorFormat`. Supply `depthFormat` for a depth attachment. Match `sampleCount` (default 1) and `reversedZ` (default false) to your pass. Call `cube.update(timeMs)`, `cube.view.prepare({camera, worldMatrix})` and `cube.view.draw(pass)` in order. The app ends the pass, submits commands, handles loss and destroys its device.
 
-Both accept `canvas` in their factory options. When omitted, the host obtains a canvas from `canvasFactory` or creates one inside `container`. Use `autoRotate: true` in renderer options to rotate the displayed cube automatically. If WebGPU is unavailable, the default sequence attempts WebGL on a fresh canvas.
-
-The shared view at `@arcanumcube/arcanumcube/view` accepts an initialized backend with `setSize()`, `setPixelRatio()`, `render()`, and `dispose()`. The caller releases the backend if view creation fails. After successful creation, disposing the view releases the backend. TypeScript users of this subpath install `@types/three`.
-
-The package ships ESM with corresponding declarations. For browsers, use `esm/index.min.js` or load the core and display UMD scripts in order.
+`getPieceMatrix(id, target)` and `getPieceWorldMatrix(id, target)` write column-major transforms into `Float32Array(16)`. Each transform starts at `id * 16` in `pieceMatrices` and includes in-progress turns. Use `CubePose.update(snapshot, frame)` from `/pose` to compute the same transforms independently.
 
 ## Shared geometry
 
-`MeshData` from `@arcanumcube/arcanumcube/geometry` uses right-handed coordinates, a +Z front and counterclockwise triangles. Positions and normals are XYZ Float32Arrays. Indices are Uint16Array or Uint32Array. Optional `uv` and `uv1` are Float32Array pairs increasing right and down from the upper left. Named `morphPositions` are absolute. The `/view` adapter `toThreeGeometry` copies attributes and flips V on both UV channels.
+`MeshData` from `@arcanumcube/arcanumcube/geometry` uses right-handed coordinates, a +Z front and counterclockwise triangles. Positions and normals are XYZ Float32Arrays. Indices are Uint16Array or Uint32Array. Optional `uv` and `uv1` are Float32Array pairs increasing right and down from the upper left. Named `morphPositions` are absolute. The `/three` adapter `toThreeGeometry` copies attributes and flips V on both UV channels.
 
 - `createBoxMesh` builds a cuboid. `createRoundedBoxMesh` samples a uniform grid. With UVs enabled the face order is +X, −X, +Y, −Y, +Z, −Z, in row order from each face's top left. UVs use the original box by default or the rounded surface with `basis: 'projected'`. Per-face clockwise rotations precede flips.
 - `createPlaneMesh`, `createRectangleMesh` and `createRoundedPlateMesh` build an XY plane, an extruded outline and a gridded plate. `createSquareMesh` selects a plane, box or plate by thickness and corner radius. A bevel reaching half the square side leaves a round cross section independent of the corner radius.
@@ -187,9 +183,9 @@ The package ships ESM with corresponding declarations. For browsers, use `esm/in
 
 ## Usage
 
-Give the container a CSS size and set its canvas to `display: block; width: 100%; height: 100%`. The default renderer order is WebGPU followed by WebGL. Import `webgl` from `@arcanumcube/arcanumcube/webgl` or `webgpu` from `@arcanumcube/arcanumcube/webgpu` to select a renderer explicitly. Use `renderer: webgl({ canvas })` for an existing canvas, or `renderer: [webgpu(), webgl()]` to specify fallback order. The host uses the supplied canvas first, then `canvasFactory` or `container` to obtain a distinct canvas for each candidate. `cube.rendererId` reports the active renderer after initialization.
+Give the container a CSS size. Read `cube.rendererId` after initialization to identify the active renderer.
 
-Built-in renderers register no pointer controls. After initialization, use `new CubeControls(cube)` from `@arcanumcube/control` for layer turns. The application handles camera gestures.
+Built-in renderers register no pointer controls. After initialization, use `new CubeControls(cube)` from `@arcanumcube/control/three` for layer turns. The application handles camera gestures.
 
 Pass `wireframe: true` to draw the cube meshes as a wireframe in WebGL, WebGPU, or an existing Three.js scene. Set `wireframeColor` to a `#RRGGBB` color to override the default `#00ff00`. Both options are fixed when you create the cube.
 
@@ -200,10 +196,12 @@ Pass `wireframe: true` to draw the cube meshes as a wireframe in WebGL, WebGPU, 
 By default, Reset immediately restores the solved board and clears the move history. To animate it, add a reset animation to `plugins`. A plugin without a duration uses 1000 ms. The demo uses Reset Explosion with its default duration of 2000 ms and adds its own camera animation.
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { resetExplosion } from '@arcanumcube/plugin-reset-explosion';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     plugins: [resetExplosion({ distance: [1, 2] })],
     twist: { durationMs: 180, easing: (t) => t * t },
@@ -220,46 +218,48 @@ Reset Explosion samples each piece’s travel distance in model coordinates from
 Use the `/three` entry point to place the cube in a scene you own. Call `update` in the shared render loop to advance timed twists and animated plugins. Immediate operations update the affected objects before returning.
 
 ```ts
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 
-const cube = new ArcanumCube();
+const cube = new ArcanumCube({ renderer: threeRenderer({ mode: 'external' }) });
 await cube.init();
-scene.add(cube.object);
+scene.add(cube.view.object);
 
 renderer.setAnimationLoop((timeMs) => {
-    cube.update(timeMs, camera);
+    cube.update(timeMs);
+    cube.view.prepare(camera);
     renderer.render(scene, camera);
 });
 await cube.twist('R', { durationMs: 220 });
 ```
 
-The application owns the scene, camera, renderer and canvas. Use `new CubeControls({ canvas, camera, cubes: [cube] })` from `@arcanumcube/control` for layer turns. Call `controls.dispose()` before `cube.dispose()`. For a WebGPU renderer with active compute, pass its bound compute method as `compute`. Use `getSnapshot()` for a copy of the committed board.
+For Three.js WebGPU use `threeWebgpuRenderer({mode:'external', renderer})`. Import controls from `@arcanumcube/control/three`. The host owns the scene, camera, renderer and canvas.
 
 ## Themes and plugins
 
 `theme` defaults to the built-in `default` theme (`defaultTheme()`). Pass appearance plugins in order in `plugins`. Each plugin can override part of the active theme. For example:
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { pastelSkin } from '@arcanumcube/plugin-skin-pastel';
 import { floatPieces } from '@arcanumcube/plugin-piece-float';
 
-const cube = new ArcanumCube({
-    container,
-    plugins: [pastelSkin(), floatPieces()],
-});
+const cube = new ArcanumCube({ renderer: threeRenderer(), container, plugins: [pastelSkin(), floatPieces()] });
 ```
 
 A theme or an appearance plugin may provide mesh data, materials, model builders, and a chain of animation hooks. A hook can animate the cube, individual pieces, morph targets and emission in the same frame. Use `defineEffectPlugin()` for effects that own separate scene objects and renderer-specific drawing. Recreate the cube to change its theme, plugins, or renderer settings.
 
 ## Geometry and material example
 
-A piece contains its body and attached stickers. Geometry dimensions use model units. With the `/three` entry point, use `cube.object.scale` to scale the entire cube in a Three.js scene.
+A piece contains its body and attached stickers. Geometry dimensions use model units. With the `/three` entry point, use `cube.view.object.scale` to scale the entire cube in a Three.js scene.
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube, defaultTheme } from '@arcanumcube/arcanumcube';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     theme: defaultTheme({
         layout: { pieceSpacing: 1.04 },
@@ -280,7 +280,7 @@ Theme and plugin factories accept the appearance fields they use. The shared int
 
 ## External renderers
 
-An external renderer can produce any output, including a string in Node.js. Pass a configured renderer directly or as an entry in the renderer array. The host loads Three.js only when GPU drawing or a Three.js model is used.
+An external renderer can produce any output, including a string in Node.js. Pass a configured renderer directly or as an entry in the renderer array. Three.js is optional.
 
 ```ts
 import { ArcanumCube, definePlugin } from '@arcanumcube/arcanumcube';
@@ -363,7 +363,7 @@ const geometry: GeometryPlugin = {
 const buffers = createMeshBuffers(body, { layout: 'interleaved' });
 ```
 
-For Three.js, import `toThreeGeometry` from `@arcanumcube/arcanumcube/view` and call `toThreeGeometry(body)`. Dispose the resulting geometry after use.
+For Three.js, import `toThreeGeometry` from `@arcanumcube/arcanumcube/three` and call `toThreeGeometry(body)`. Dispose the resulting geometry after use.
 
 For the complete plugin contracts see [Plugin API](../../../docs/README.plugins.md).
 
@@ -372,3 +372,5 @@ For the complete plugin contracts see [Plugin API](../../../docs/README.plugins.
 Register `solver` and `scanner` explicitly. Per-call selection takes precedence. Missing plugins reject. `solve()` returns moves, `scan({ source })` returns 54 Core colors. Apply results with `twist` or `loadStickerColors`. Both operations accept `signal` and `onProgress`. The app owns the video stream. Import drawing helpers from `@arcanumcube/plugin-scanner-simple/view`.
 
 `historyLength` reads the move count without copying. Instant multi-turn operations emit one `batch` with `moves` and one `onChange`. Animated turns commit individually. The last reset animation in `plugins` wins. `reset({ durationMs: 0 })` skips preparation. Per-call duration overrides the plugin, then the 1000 ms fallback. With no reset plugin, reset is immediate.
+
+Native models can use `format: 'webgpu'` and return a `WebGPUModelBuilder`. The renderer also accepts `mesh` models. Native effects use the `webgpu` target and `WebGPUEffectContext`. For refraction, supply `prepare({ camera, background: { color, depth } })` in external mode or a `background(device, canvas)` callback in standalone mode. Use sampleable, single-sample texture views separate from the current attachments. Depth is optional.

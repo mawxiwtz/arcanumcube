@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Quaternion, Vector3 } from 'three';
 import { ArcanumCube, defaultTheme, definePlugin } from '../src/index.js';
 import type { ArcanumCubeOptions, RenderFrame, ResetAnimationContext, ResetAnimationSample } from '../src/index.js';
-import { ArcanumCube as SceneCube } from '../src/three.js';
+import { ArcanumCube as SceneCube } from '../../arcanumcube/test/scene-cube.js';
 import { resetExplosion } from '@arcanumcube/plugin-reset-explosion';
 import { ArcanumCubeCore } from '@arcanumcube/core';
 import { createPiecePose } from '../src/three-pose.js';

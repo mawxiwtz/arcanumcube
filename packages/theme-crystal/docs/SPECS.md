@@ -30,3 +30,17 @@ The shader traces one ray per pixel with a budget of 16 boundary queries. The sh
 `clarity` interpolates between the usual Fresnel reflectance at 0 and a curve with zero reflectance at normal incidence at 1. At 1, light passing straight through untinted glass suffers no attenuation. Angled reflections remain visible. Total internal reflection, refraction and sticker absorption are unchanged.
 
 With background capture enabled, each draw captures the surrounding scene and depth with the cube hidden, even when only the background moves. The demo uses a fixed background and skips rendering unchanged frames. The exit point and direction determine the projected background intersection. Use an opaque mesh such as a plane for a backdrop with depth. Backgrounds without depth use a fixed distance from the exit. Screen-space sampling cannot recover occluded or offscreen detail. Unavailable backgrounds use studio lighting and alpha compositing. To verify refraction, place a checkerboard behind the cube and check that the pattern aligns with `ior: 1, density: 0`.
+
+## Native WebGPU
+
+Use these imports to render without Three.js. For refraction in an external pass, pass sampleable color and optional depth views from a prior pass to `cube.view.prepare({ camera, background: { color, depth } })`. Without a background, the shader uses environment lighting and transparency.
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
+import { crystalTheme } from '@arcanumcube/theme-crystal/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ canvas }), theme: crystalTheme() });
+await cube.init();
+```

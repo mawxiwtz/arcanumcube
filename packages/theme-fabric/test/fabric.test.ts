@@ -11,11 +11,13 @@ import {
     Raycaster,
     Vector3,
 } from 'three';
-import { CubeControls } from '@arcanumcube/control';
+import { CubeControls } from '@arcanumcube/control/three';
 import type { BufferAttribute } from 'three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { createPointerCanvas } from '../../arcanumcube/test/pointer-canvas.js';
 import { fabricTheme } from '../src/index.js';
+import { fabricTheme as nativeFabric } from '../src/webgpu.js';
+import type { WebGPUModelBuilder } from '@arcanumcube/arcanumcube/webgpu';
 
 test('Fabric deforms the wireframe locally, accumulates a second press, and restores the rest mesh', async () => {
     const cube = new ArcanumCube({
@@ -219,4 +221,54 @@ test('Fabric distributes stable swatches across every face and supports a custom
     } finally {
         cube.dispose();
     }
+});
+
+test('native Fabric matches Three on the cushion, patch and thread during a mouse press and recovery', async (t) => {
+    const cube = new ArcanumCube({ theme: fabricTheme(), frameClock: 'external' });
+    await cube.init();
+    t.after(() => cube.dispose());
+    cube.update(0);
+    const hit = cube.view.pick(new Raycaster(new Vector3(0, 0, 6), new Vector3(0, 0, -1)));
+    ok(hit?.intersection);
+    const patch = hit.intersection.object;
+    const body = patch.parent!.children[0],
+        thread = patch.children[0];
+    ok(body instanceof Mesh && patch instanceof Mesh && thread instanceof Mesh);
+    const context = { signal: new AbortController().signal };
+    const layer = await nativeFabric().prepare(context);
+    const builder = (await layer.models![0].prepare(context)) as WebGPUModelBuilder;
+    t.after(() => builder.dispose());
+    const snapshot = cube.getSnapshot();
+    const parts = builder.build(snapshot).filter((part) => part.pieceId === hit.pieceId);
+    equal(parts.length, 3);
+    const rest = parts.map((p) => p.mesh.positions.slice());
+    const contact = {
+        pieceId: hit.pieceId,
+        position: hit.piecePoint.toArray(),
+        normal: hit.pieceNormal.toArray(),
+        pointerType: 'mouse',
+        pressure: 0.5,
+    };
+    const compare = (timeMs: number, pressed: boolean) => {
+        cube.update(timeMs);
+        builder.update!(snapshot, { timeMs, contacts: pressed ? [contact] : [], effects: new Map() });
+        for (const [i, m] of [body, patch, thread].entries()) {
+            const { positions, normals } = parts[i].mesh;
+            const attributes = m.geometry.attributes;
+            ok(positions.every((x, j) => Math.abs(x - attributes.position.array[j]) < 1e-6));
+            ok(normals.every((x, j) => Math.abs(x - attributes.normal.array[j]) < 1e-5));
+        }
+    };
+    cube.contacts.set(1, contact);
+    compare(0, true);
+    compare(120, true);
+    for (const [i, p] of parts.entries()) {
+        ok(p.revision);
+        ok(rest[i].some((x, j) => Math.abs(x - p.mesh.positions[j]) > 0.001));
+    }
+    cube.contacts.delete(1);
+    compare(120, false);
+    compare(345, false);
+    compare(570, false);
+    parts.forEach((p, i) => deepEqual(p.mesh.positions, rest[i]));
 });

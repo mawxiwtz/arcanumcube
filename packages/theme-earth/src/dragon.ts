@@ -1,4 +1,4 @@
-import { Group, type Material, type Mesh } from 'three';
+import { EarthNode, type Surface } from './scene.js';
 import { Shapes, clamp, random, tau, type V } from './shapes.js';
 import type { Settings } from './settings.js';
 
@@ -8,7 +8,7 @@ function ease(x: number) {
 }
 
 // The mouth points along local +X. Each tongue tapers from a bright core to a red tip.
-function makeFlame(material: Material) {
+function makeFlame() {
     const fire = new Shapes();
     for (let i = 0; i < 7; i++) {
         const angle = (i * tau) / 6;
@@ -27,11 +27,11 @@ function makeFlame(material: Material) {
             fire.tri(a, tip, b, i ? 0xff4308 : 0xffac13, 2);
         }
     }
-    return fire.mesh(material, 'Dragon flame');
+    return fire.mesh('Dragon flame');
 }
 
-export function dragon(config: Settings, material: Material) {
-    const root = new Group();
+export function dragon(config: Settings) {
+    const root = new EarthNode();
     root.name = 'Red Dragon';
     const scale = config.props.scale * config.props.dragonScale;
     root.scale.setScalar(scale);
@@ -45,23 +45,23 @@ export function dragon(config: Settings, material: Material) {
         const x = 0.043 - i * 0.038;
         torso.rod([x, 0, 0.042], [x - 0.019, 0, 0.086 - i * 0.007], 0.014, 0, crimson, 4);
     }
-    const body = torso.mesh(material, 'Dragon body');
+    const body = torso.mesh('Dragon body');
     root.add(body);
     const tailShape = new Shapes();
     tailShape.rod([0, 0, 0], [-0.17, 0, 0.018], 0.037, 0.005, red);
     tailShape.rod([0, 0, -0.03], [-0.17, 0, 0.014], 0.014, 0.003, gold);
     tailShape.rod([-0.148, 0, 0.016], [-0.19, 0, 0.026], 0.016, 0, crimson, 4);
-    const tail = tailShape.mesh(material, 'Dragon tail');
+    const tail = tailShape.mesh('Dragon tail');
     tail.position.x = -0.069;
     body.add(tail);
-    const wings: { mesh: Mesh; side: number }[] = [];
+    const wings: { mesh: Surface; side: number }[] = [];
     for (const side of [-1, 1]) {
         for (const x of [-0.056, 0.055]) {
             const leg = new Shapes();
             leg.rod([0, 0, 0], [-0.018, side * 0.011, -0.042], 0.019, 0.012, red);
             leg.oval(-0.012, side * 0.011, -0.042, 0.021, 0.013, 0.012, crimson);
             leg.rod([0, side * 0.011, -0.044], [0.016, side * 0.011, -0.049], 0.007, 0, 0xffebbe, 4);
-            const foot = leg.mesh(material, 'Dragon leg');
+            const foot = leg.mesh('Dragon leg');
             foot.position.set(x, side * 0.035, -0.026);
             body.add(foot);
         }
@@ -80,7 +80,7 @@ export function dragon(config: Settings, material: Material) {
             wing.tri(wrist, edge[i - 1], edge[i], i % 2 ? 0xff4930 : red);
             if (i % 2) wing.rod(wrist, edge[i], 0.007, 0.002, crimson, 4);
         }
-        const mesh = wing.mesh(material, 'Dragon wing');
+        const mesh = wing.mesh('Dragon wing');
         mesh.position.set(0.014, side * 0.035, 0.029);
         body.add(mesh);
         wings.push({ mesh, side });
@@ -96,15 +96,15 @@ export function dragon(config: Settings, material: Material) {
         headShape.oval(0.101, side * 0.042, 0.025, 0.004, 0.004, 0.008, 0x231225);
         headShape.rod([0.139, side * 0.022, -0.004], [0.139, side * 0.022, -0.02], 0.006, 0, 0xffedb8, 4);
     }
-    const head = headShape.mesh(material, 'Dragon head');
+    const head = headShape.mesh('Dragon head');
     head.position.set(0.065, 0, 0.008);
     body.add(head);
     const chin = new Shapes();
     chin.box(0.034, 0, 0, 0.07, 0.052, 0.014, gold);
-    const jaw = chin.mesh(material, 'Dragon jaw');
+    const jaw = chin.mesh('Dragon jaw');
     jaw.position.set(0.084, 0, -0.014);
     head.add(jaw);
-    const flame = makeFlame(material);
+    const flame = makeFlame();
     flame.position.set(0.149, 0, -0.022);
     flame.visible = false;
     head.add(flame);

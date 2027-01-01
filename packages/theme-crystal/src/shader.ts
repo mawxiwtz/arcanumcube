@@ -15,7 +15,7 @@ function glsl(source: string) {
         .replaceAll('f32', 'float');
 }
 
-export function shader(gpu: boolean) {
+export function shader(gpu: boolean, native?: { reversedZ?: boolean }) {
     const { helpers: geometry, read, localRay, load } = traversal(gpu);
     const sample = (name: string, uv: string) =>
         gpu ? `textureSampleLevel(${name},smp,${uv},0.0)` : `textureLod(${name},${uv},0.0)`;
@@ -35,7 +35,7 @@ fn backdrop(p: vec3f, v: vec3f, vp: mat4x4f, bg: texture_2d<f32>, zbuf: texture_
         uv = c.xy/c.w*vec2f(0.5,${gpu ? '-' : ''}0.5)+vec2f(0.5);
         if (min(uv.x,uv.y)<0.0 || max(uv.x,uv.y)>=1.0) { return vec4f(0.0); }
         let z: f32 = ${gpu ? 'textureLoad(zbuf,vec2i(uv*vec2f(textureDimensions(zbuf))),0)' : 'textureLod(zbuf,uv,0.0).r*2.0-1.0'};
-        if (z>=0.999999) {
+        if (${native ? 'scene.settings.w>0.0 || ' : ''}${native?.reversedZ ? 'z<=0.000001' : 'z>=0.999999'}) {
             // A screen background has no geometry. Intersect a virtual
             // plane one model unit behind the exit for finite parallax.
             if(k==0) { return ${sample('bg', 'uv')}; }
@@ -52,6 +52,15 @@ fn backdrop(p: vec3f, v: vec3f, vp: mat4x4f, bg: texture_2d<f32>, zbuf: texture_
 
 fn studio(env: texture_2d<f32>, v: vec3f${gpu ? ', smp: sampler' : ''}) -> vec3f {
     let uv: vec2f = vec2f(${gpu ? 'atan2' : 'atan'}(v.z,v.x)*0.159154943+0.5,asin(clamp(v.y,-1.0,1.0))*0.318309886+0.5);
+    ${
+        native
+            ? `if(scene.axis.w>0.0){
+      let a=(uv-vec2f(.23,.64))/vec2f(.035,.26);
+      let b=(uv-vec2f(.68,.79))/vec2f(.17,.045);
+      return vec3f(.93,.97,1.)*(.12+3.*exp(-dot(a,a))+1.5*exp(-dot(b,b)));
+    }`
+            : ''
+    }
     return ${sample('env', 'uv')}.rgb;
 }
 `;

@@ -7,7 +7,7 @@ interface RunningAnimation {
 export class FrameController {
     #running?: RunningAnimation;
     constructor(
-        private readonly external: boolean,
+        public external: boolean,
         private readonly render: (time: number) => void,
     ) {}
     get active() {

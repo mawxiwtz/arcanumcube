@@ -9,10 +9,11 @@ A WebGL and WebGPU theme with parametric meshes for the centers, edges, corners,
 Real combines the shell and inward insert into one mesh per piece. Three perpendicular shafts form a single internal axis mesh.
 
 ```ts
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { realTheme } from '@arcanumcube/theme-real';
 
-const cube = new ArcanumCube({ container, theme: realTheme() });
+const cube = new ArcanumCube({ renderer: webgpuRenderer(), container, theme: realTheme() });
 await cube.init();
 ```
 

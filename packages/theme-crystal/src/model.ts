@@ -1,17 +1,16 @@
 import { createBoxMesh, createRectangleMesh } from '@arcanumcube/arcanumcube/geometry';
-import type { ModelPlugin, Skin } from '@arcanumcube/arcanumcube/plugin';
+import type { ModelPlugin } from '@arcanumcube/arcanumcube/plugin';
 import {
     createModelRegistry,
     loadSurfaceEnvironment,
     reflectionEnvironmentUrl,
     toThreeGeometry,
-} from '@arcanumcube/arcanumcube/view';
-import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/view';
+} from '@arcanumcube/arcanumcube/three';
+import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/three';
 import { FACES, getFaceNormal } from '@arcanumcube/core';
 import {
     Box3,
     BoxGeometry,
-    Color,
     DataTexture,
     FloatType,
     Group,
@@ -24,17 +23,11 @@ import {
 import { createOptics } from './optics.js';
 import { half, bevel, tintHalf, corner } from './shape.js';
 
-export const defaultColors: Skin['stickerColors'] = [0xffffff, 0x20ab60, 0xe63842, 0xffd849, 0x387cf5, 0xff882f];
-
+import { defaultColors, absorption } from './definition.js';
+export { defaultColors, absorption };
 // Each row stores a model-space bounding box, three rows of the inverse
 // transform, the signed sticker axes and RGB optical depths at normal incidence.
 const stride = 9 * 4;
-export function absorption(hex: number, density: number) {
-    const { r, g, b } = new Color(hex);
-    const peak = Math.max(0.42, r, g, b);
-    return [r, g, b].map((channel) => -Math.log(0.08 + 0.92 * (channel / peak)) * density);
-}
-
 export function crystalModel(
     ior: number,
     density: number,

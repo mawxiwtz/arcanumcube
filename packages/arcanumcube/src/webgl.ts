@@ -1,18 +1,23 @@
 import { WebGLRenderer } from 'three';
 import type { RendererPlugin } from './plugin.js';
-import { createThreeView } from './view.js';
+import { createThreeView } from './three-view.js';
 import type { ThreeOptions } from './three-options.js';
 export type { ThreeOptions } from './three-options.js';
 
 export type WebGLOptions = Partial<ThreeOptions>;
 
-export function webgl({ canvas: supplied, autoRotate }: WebGLOptions = {}): RendererPlugin<'webgl', void> {
+export function webgl({ canvas: supplied, autoRotate }: WebGLOptions = {}): RendererPlugin<
+    'three',
+    void,
+    import('./cube-view.js').ThreeCubeView
+> {
     return {
-        id: 'webgl',
+        id: 'three',
         kind: 'renderer',
+        mode: 'standalone',
         apiVersion: 1,
         capabilities: ['skin', 'geometry', 'animation', 'model', 'morph', 'emissive'],
-        modelFormats: ['three'],
+        modelFormats: ['three', 'mesh'],
         effectTarget: 'three',
         supportsAnimation: true,
         async create(context) {

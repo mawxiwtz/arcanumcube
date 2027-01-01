@@ -18,7 +18,7 @@ export async function createThreeView(
     context: RendererContext,
     backend: ThreeBackend,
     compute?: ThreeCompute,
-): Promise<Renderer<void>> {
+): Promise<Renderer<void, import('./cube-view.js').ThreeCubeView>> {
     const { canvas } = options;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);

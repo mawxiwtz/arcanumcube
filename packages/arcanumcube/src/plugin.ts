@@ -1,3 +1,4 @@
+import type { CubeView } from './view.js';
 import type { MeshData } from './geometry.js';
 import type { CubeGeometryOptions, CubeLayoutOptions, CubeSkinOptions } from './appearance-options.js';
 import type { Color, CubeSnapshot, Piece, Twist, Vector } from '@arcanumcube/core';
@@ -32,11 +33,7 @@ export interface SurfaceContact {
     readonly pointerType: string;
 }
 
-/** Three.js entry points add camera, picking and matrix queries. */
-export interface CubeView {
-    readonly canvas?: HTMLCanvasElement;
-    readonly pieceSpacing: number;
-}
+export type { CubeView };
 
 export interface TurnFrame {
     readonly move: Twist;
@@ -106,21 +103,26 @@ export interface RendererContext extends ModelContext {
     readonly requestRender?: () => void;
 }
 
-export interface Renderer<Output> {
-    readonly view?: CubeView;
+export interface Renderer<Output, View extends CubeView = CubeView> {
+    readonly view?: View;
     /** Request frames while idle, independently of timed operation support. */
     readonly continuous?: boolean;
     render(snapshot: CubeSnapshot, frame: RenderFrame): Output;
     dispose(): void;
 }
 
-export interface RendererPlugin<Id extends string = string, Output = unknown> extends PluginManifest<'renderer', Id> {
+export interface RendererPlugin<
+    Id extends string = string,
+    Output = unknown,
+    View extends CubeView = CubeView,
+> extends PluginManifest<'renderer', Id> {
+    readonly mode?: 'standalone' | 'external';
     readonly capabilities?: readonly ThemeFeature[];
     readonly modelFormats?: readonly string[];
     readonly effectTarget?: string;
     /** Opt in to timed turns, preview settling and reset animations. Defaults to false. */
     readonly supportsAnimation?: boolean;
-    create(context: RendererContext): Renderer<Output> | Promise<Renderer<Output>>;
+    create(context: RendererContext): Renderer<Output, View> | Promise<Renderer<Output, View>>;
 }
 
 export interface SkinPlugin extends PluginManifest<'skin', string> {

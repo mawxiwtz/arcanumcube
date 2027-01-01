@@ -4,7 +4,7 @@ import type {
     CubeSkinOptions,
     ThemeDefinition,
 } from '@arcanumcube/arcanumcube/plugin';
-import { createRealModel, realSkin } from './model.js';
+import { realMesh, realSkin } from './model.js';
 
 export interface RealThemeOptions {
     readonly geometry?: CubeGeometryOptions;
@@ -20,6 +20,6 @@ export function realTheme({ geometry, layout, skin }: RealThemeOptions = {}): Th
         id: 'real',
         apiVersion: 1,
         requires: ['skin', 'model'],
-        prepare: () => ({ layout, dimensions: geometry, skin: { ...realSkin, ...skin }, models: [createRealModel()] }),
+        prepare: () => ({ layout, dimensions: geometry, skin: { ...realSkin, ...skin }, models: [realMesh] }),
     };
 }

@@ -3,9 +3,9 @@ import { deepEqual, equal, notEqual, ok, throws } from 'node:assert/strict';
 import { Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 
-import type { ThreeCubeModel, ThreeSurfaceContact } from '@arcanumcube/arcanumcube/view';
+import type { ThreeCubeModel, ThreeSurfaceContact } from '@arcanumcube/arcanumcube/three';
 import { test } from 'node:test';
 import { ArcanumCubeCore } from '@arcanumcube/core';
 import { gelatinousCubeTheme } from '../src/index.js';

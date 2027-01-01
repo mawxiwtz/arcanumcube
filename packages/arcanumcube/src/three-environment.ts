@@ -11,7 +11,8 @@ import {
 import type { Texture } from 'three';
 
 /* Built-in HDR studio lighting for body and sticker envMapUrl. */
-export const reflectionEnvironmentUrl = 'arcanumcube:reflection';
+import { reflectionEnvironmentUrl } from './view.js';
+export { reflectionEnvironmentUrl };
 
 function reflectionEnvironment() {
     const width = 128;

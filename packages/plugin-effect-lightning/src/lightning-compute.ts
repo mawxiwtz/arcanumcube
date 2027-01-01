@@ -1,5 +1,5 @@
 import { DoubleSide, MeshBasicNodeMaterial, StorageBufferAttribute } from 'three/webgpu';
-import type { ThreeCompute } from '@arcanumcube/arcanumcube/view';
+import type { ThreeCompute } from '@arcanumcube/arcanumcube/three';
 import { Fn, fract, instanceIndex, mix, positionLocal, storage, vertexIndex } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { CreateLightningCompute } from './lightning-batch.js';

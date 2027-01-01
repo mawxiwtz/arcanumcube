@@ -1,5 +1,8 @@
-import { Vector3 } from 'three';
-import type { Quaternion, Texture } from 'three';
+import { rotate, type Quaternion } from '@arcanumcube/arcanumcube/pose';
+export interface Pixels {
+    size: number;
+    pixels: ArrayLike<number>;
+}
 import { FACES, getFaceNormal, getStickerIndex } from '@arcanumcube/core';
 import type { Face, Piece, Vector } from '@arcanumcube/core';
 import {
@@ -9,7 +12,6 @@ import {
     computeMeshNormals,
     type MeshData,
 } from '@arcanumcube/arcanumcube/geometry';
-import { heightPixels } from './textures.js';
 
 const shellSegments = 24;
 const faceAxes = [
@@ -160,13 +162,13 @@ export function createRelief(
     faceSize: number,
     bodySize: number,
     rotation: Quaternion,
-    engravings: readonly { map: Texture; depth: number }[],
+    engravings: readonly { map: Pixels; depth: number }[],
 ) {
     const plane = createPlaneMesh({ width, height: width, grid: [80, 80], uv: false });
     const { positions, indices } = refineRune(plane, faceSize);
     const uv = new Float32Array((positions.length / 3) * 2);
     const metalUV = new Float32Array(uv.length);
-    const layers = engravings.map(({ map, depth }) => ({ ...heightPixels(map), depth }));
+    const layers = engravings.map(({ map, depth }) => ({ ...map, depth }));
 
     for (let i = 0; i < positions.length / 3; i++) {
         const u = 0.5 + positions[i * 3] / faceSize;
@@ -190,21 +192,21 @@ export function createRelief(
         positions[3 * i + 2] = -Math.min(depth, bodySize * 0.12) * Math.max(0, Math.min(1, edge / (width * 0.055)));
     }
     const normals = computeMeshNormals({ positions, indices });
-    const normal = new Vector3(0, 0, 1).applyQuaternion(rotation);
-    const axis = faceAxes.find(([axis, sign]) => normal.getComponent(axis) * sign > 0.99)!;
+    const normal = rotate(rotation, [0, 0, 1]);
+    const axis = faceAxes.find(([axis, sign]) => normal[axis] * sign > 0.99)!;
     const [, , uAxis, uSign, vAxis, vSign] = axis;
-    const point = new Vector3();
+
     for (let i = 0; i < positions.length / 3; i++) {
-        point.set(positions[i * 3], positions[i * 3 + 1], 0).applyQuaternion(rotation);
-        metalUV[2 * i] = 0.5 + (point.getComponent(uAxis) * uSign) / bodySize;
-        metalUV[2 * i + 1] = 0.5 - (point.getComponent(vAxis) * vSign) / bodySize;
+        const point = rotate(rotation, [positions[i * 3], positions[i * 3 + 1], 0]);
+        metalUV[2 * i] = 0.5 + (point[uAxis] * uSign) / bodySize;
+        metalUV[2 * i + 1] = 0.5 - (point[vAxis] * vSign) / bodySize;
     }
     return { plated: { positions, indices, normals, uv }, metal: { positions, indices, normals, uv: metalUV } };
 }
 
 // Retain only the triangles that can contribute visible pixels to the plating.
-export function maskGeometry(source: MeshData, mask: Texture) {
-    const { size, pixels } = heightPixels(mask);
+export function maskGeometry(source: MeshData, mask: Pixels) {
+    const { size, pixels } = mask;
     const stride = size + 1;
     const sums = new Uint32Array(stride * stride);
     for (let y = 1; y <= size; y++) {

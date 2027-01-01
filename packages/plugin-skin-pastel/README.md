@@ -11,10 +11,11 @@ npm install @arcanumcube/plugin-skin-pastel @arcanumcube/arcanumcube three
 ```
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { pastelSkin } from '@arcanumcube/plugin-skin-pastel';
 
 const container = document.querySelector<HTMLElement>('#cube')!;
-const cube = new ArcanumCube({ container, plugins: [pastelSkin()] });
+const cube = new ArcanumCube({ renderer: threeRenderer(), container, plugins: [pastelSkin()] });
 await cube.init();
 ```

@@ -1,6 +1,6 @@
 {
   "name": "@arcanumcube/plugin-scanner-simple",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Camera and RGBA cube scanner",
   "type": "module",
   "license": "MIT",
@@ -35,7 +35,7 @@
     "./esm": "./dist/esm/index.min.js"
   },
   "dependencies": {
-    "@arcanumcube/core": "^0.2.0"
+    "@arcanumcube/core": "^0.3.0"
   },
   "jsdelivr": "./dist/index.umd.min.js",
   "unpkg": "./dist/index.umd.min.js"

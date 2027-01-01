@@ -2,7 +2,7 @@ import { inspectModel } from '../../arcanumcube/test/inspect-model.js';
 import { equal, ok, throws } from 'node:assert/strict';
 import { test } from 'node:test';
 import { EquirectangularReflectionMapping, Mesh, MeshStandardMaterial, Texture, TextureLoader } from 'three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { pastelSkin } from '../../plugin-skin-pastel/src/index.js';
 import { goldSkin } from '../src/index.js';
 

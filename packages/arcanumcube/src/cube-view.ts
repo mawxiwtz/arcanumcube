@@ -1,10 +1,8 @@
-import { Matrix3, Matrix4, Vector3 } from 'three';
-import type { Box3, Camera, Intersection, Object3D, Raycaster } from 'three';
+import { Matrix3, Matrix4, Vector3, Raycaster } from 'three';
+import type { Box3, Camera, Intersection, Object3D } from 'three';
 import { getFaceNormal, type Color, type CubeSnapshot, type Face, type Vector } from '@arcanumcube/core';
-import type { CubeView } from './plugin.js';
+import type { CubeView as BaseView, CubeBounds, Ray, CubeHit as Hit } from './view.js';
 import type { ThreeCubeModel } from './three-model.js';
-
-export type { CubeView };
 
 export interface CubeHit {
     readonly pieceId: number;
@@ -23,15 +21,19 @@ export interface CubeHit {
     readonly intersection?: Intersection;
 }
 
-declare module './plugin.js' {
-    interface CubeView {
-        readonly camera?: Camera;
-        pick(raycaster: Raycaster): CubeHit | undefined;
-        getBounds(target: Box3): Box3;
-        getWorldMatrix(target: Matrix4): Matrix4;
-        /** Copy the piece-to-cube transform including an in-progress turn. */
-        getPieceMatrix(pieceId: number, target: Matrix4): boolean;
-    }
+export interface CubeView extends BaseView {
+    readonly object: import('three').Group;
+    prepare(camera: Camera): void;
+    readonly camera?: Camera;
+    pick(ray: Ray): Hit | undefined;
+    getBounds(): CubeBounds;
+    getWorldMatrix(target: Float32Array): Float32Array;
+    getPieceMatrix(id: number, target: Float32Array): boolean;
+    pick(raycaster: Raycaster): CubeHit | undefined;
+    getBounds(target: Box3): Box3;
+    getWorldMatrix(target: Matrix4): Matrix4;
+    /** Copy the piece-to-cube transform including an in-progress turn. */
+    getPieceMatrix(pieceId: number, target: Matrix4): boolean;
 }
 
 function visible(object: Object3D) {
@@ -52,6 +54,8 @@ export class ThreeCubeView implements CubeView {
     constructor(
         private readonly source: ViewSource,
         readonly pieceSpacing: number,
+        readonly object: import('three').Group,
+        readonly prepare: (camera: Camera) => void,
         readonly canvas?: HTMLCanvasElement,
         readonly camera?: Camera,
     ) {}
@@ -60,25 +64,79 @@ export class ThreeCubeView implements CubeView {
         return this.source.model;
     }
 
-    getBounds(target: Box3) {
+    getBounds(): CubeBounds;
+    getBounds(target: Box3): Box3;
+    getBounds(target?: Box3): CubeBounds | Box3 {
+        if (!target) return { min: this.source.bounds.min.toArray(), max: this.source.bounds.max.toArray() };
         return target.copy(this.source.bounds);
     }
 
-    getWorldMatrix(target: Matrix4) {
+    getWorldMatrix<T extends Float32Array | Matrix4>(target: T): T {
         const { presentation } = this.source;
         presentation.updateWorldMatrix(true, false);
-        return target.copy(presentation.matrixWorld);
+        if (target instanceof Matrix4) target.copy(presentation.matrixWorld);
+        else target.set(presentation.matrixWorld.elements);
+        return target;
     }
 
-    getPieceMatrix(pieceId: number, target: Matrix4) {
+    readonly #matrices = new Float32Array(27 * 16);
+    get pieceMatrices() {
+        for (let i = 0; i < 27; i++) this.getPieceMatrix(i, this.#matrices.subarray(i * 16, i * 16 + 16));
+        return this.#matrices;
+    }
+    getPieceWorldMatrix(id: number, target: Float32Array) {
+        const group = this.model?.groups.get(id);
+        if (!group) return false;
+        group.updateWorldMatrix(true, false);
+        target.set(group.matrixWorld.elements);
+        return true;
+    }
+    getPieceMatrix(pieceId: number, target: Matrix4 | Float32Array | number[]) {
         const piece = this.model?.groups.get(pieceId);
         if (!piece) return false;
         piece.updateWorldMatrix(true, false);
-        target.copy(this.source.presentation.matrixWorld).invert().multiply(piece.matrixWorld);
+        const m = target instanceof Matrix4 ? target : new Matrix4();
+        m.copy(this.source.presentation.matrixWorld).invert().multiply(piece.matrixWorld);
+        if (!(target instanceof Matrix4)) m.toArray(target);
         return true;
     }
 
-    pick(raycaster: Raycaster): CubeHit | undefined {
+    pick(ray: Ray): Hit | undefined;
+    pick(raycaster: Raycaster): CubeHit | undefined;
+    pick(raycaster: Raycaster | Ray): CubeHit | Hit | undefined {
+        if (!('ray' in raycaster)) {
+            const hit = this.pick(
+                new Raycaster(new Vector3(...raycaster.origin), new Vector3(...raycaster.direction).normalize()),
+            );
+            if (!hit) return;
+            const {
+                pieceId,
+                face,
+                color,
+                position,
+                distance,
+                point,
+                localPoint,
+                piecePoint,
+                normal,
+                pieceNormal,
+                intersection,
+            } = hit;
+            return {
+                pieceId,
+                face,
+                color,
+                position,
+                distance,
+                point: point.toArray(),
+                localPoint: localPoint.toArray(),
+                piecePoint: piecePoint.toArray(),
+                normal: normal.toArray(),
+                pieceNormal: pieceNormal.toArray(),
+                intersection: intersection ? true : undefined,
+            };
+        }
+
         const { presentation, snapshot, bounds, model } = this.source;
         if (!snapshot || !model || !visible(presentation)) return;
         presentation.updateWorldMatrix(true, true);

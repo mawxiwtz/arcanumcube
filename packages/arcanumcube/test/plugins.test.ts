@@ -1,4 +1,4 @@
-import { deepStrictEqual, equal, rejects } from 'node:assert/strict';
+import { deepStrictEqual, equal, rejects, throws } from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { squareShape } from '../src/square-shape.js';
 import { ArcanumCube } from '../src/index.js';
@@ -247,17 +247,9 @@ test('the host passes the selected model to a compatible renderer', async () => 
     await rejects(invalid.init(), /does not support model format different-format/);
 });
 
-test('omitting renderer tries WebGPU before WebGL', async () => {
-    const attempts: string[] = [];
-    const cube = new ArcanumCube({
-        canvasFactory(id) {
-            attempts.push(id);
-            throw new Error('Canvas unavailable');
-        },
-    });
-    await rejects(cube.init(), /webgpu: Canvas unavailable; webgl: Canvas unavailable/);
-    deepStrictEqual(attempts, ['webgpu', 'webgl']);
-    equal(cube.rendererId, undefined);
+test('omitting renderer is rejected without loading any backend', () => {
+    // @ts-expect-error JavaScript callers must supply a renderer too.
+    throws(() => new ArcanumCube({}), /renderer is required/);
 });
 
 test('a failed initial draw disposes its renderer before the fallback is created', async () => {

@@ -16,12 +16,12 @@ test('The default model builds visible pieces, indexes picks, and disposes share
     const model = builder.build(snapshot);
     const scene = new Group();
     scene.add(model.root);
-    equal(model.groups.size, 26);
+    equal(model.groups.size, 27);
     equal(model.pickables.length, 80);
     for (const piece of snapshot.pieces) {
         const group = model.groups.get(piece.id);
         if (piece.kind === 'axis') {
-            equal(group, undefined);
+            equal(group?.children.length, 0);
             continue;
         }
         ok(group);

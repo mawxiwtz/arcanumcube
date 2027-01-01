@@ -4,7 +4,7 @@
 
 ## ピースのアニメーションを作る
 
-`@arcanumcube/arcanumcube` と `@arcanumcube/core` をインストールします。組み込みのブラウザー描画には `three` も必要です。検証済みの設定を保持するファクトリーを公開します。`definePlugin` は型推論を助ける関数で、渡した値をそのまま返します。登録と検証は別途行います。
+`@arcanumcube/arcanumcube` と `@arcanumcube/core` をインストールします。`/three` と `/three-webgpu` では `three` も必要です。検証済みの設定を保持するファクトリーを公開します。`definePlugin` は型推論を助ける関数で、渡した値をそのまま返します。登録と検証は別途行います。
 
 ```ts
 import { ArcanumCube, definePlugin } from '@arcanumcube/arcanumcube';
@@ -103,7 +103,7 @@ cube.dispose();
 
 ## レンダラーとモデル
 
-レンダラー候補は指定順に試行されます。必要に応じて `capabilities`、`modelFormats`、`effectTarget` を宣言します。`RendererContext` は `getCanvas`、`requestRender`、モデル入力、中断シグナルを提供します。Node では静的レンダラーから文字列を返せます。Three.js 用には `/view` の `createThreeView` と `ThreeBackend`、`/three-pose` の `createPiecePose` を利用できます。単発の再描画は `context.requestRender?.()` で要求できます。形状プラグインでは `/geometry` の関数が使えます。既定形状を使う箇所では `undefined` を返します。
+レンダラー候補は指定順に試行されます。必要に応じて `capabilities`、`modelFormats`、`effectTarget` を宣言します。`RendererContext` は `getCanvas`、`requestRender`、モデル入力、中断シグナルを提供します。Node では静的レンダラーから文字列を返せます。Three.js 用には `/three` の `createThreeView` と `ThreeBackend`、`/three` の `createPiecePose` を利用できます。単発の再描画は `context.requestRender?.()` で要求できます。形状プラグインでは `/geometry` の関数が使えます。既定形状を使う箇所では `undefined` を返します。
 
 Three.js のモデルでは、操作判定用のメッシュを `ThreeCubeModel.pickables` に登録し、`getHit` でピースと色を対応付けます。装飾が本体からはみ出す場合は `interactionBounds` に静止時のモデル座標系の `Box3` を指定すると、隙間での判定範囲を固定できます。表示専用メッシュには `appearanceTargets` で外観効果を適用できます。
 

@@ -1,10 +1,31 @@
-import { BufferAttribute, Vector3, Vector4 } from 'three';
-import type { ThreeCompute } from '@arcanumcube/arcanumcube/view';
 import type { Constraint } from './lattice.js';
 import type { GelInteraction, GelPhysics } from './options.js';
 import { recoveryForce, solverRelaxation, solverStep as step, velocityDamping } from './solver-settings.js';
 
-const attribute = (count: number) => new BufferAttribute(new Float32Array(count * 4), 4);
+function attribute(count: number) {
+    const array = new Float32Array(count * 4);
+    return {
+        array,
+        needsUpdate: false,
+        setXYZW(i: number, x: number, y: number, z: number, w: number) {
+            array.set([x, y, z, w], 4 * i);
+        },
+    };
+}
+function vector() {
+    return {
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 0,
+        set(x: number, y: number, z: number, w: number) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.w = w;
+        },
+    };
+}
 
 export function createCpuSolver(
     count: number,
@@ -17,53 +38,53 @@ export function createCpuSolver(
     const goal = attribute(count);
     const velocity = attribute(count);
     const poses = attribute(poseCount * 4);
-    const contact = new Vector4();
-    const normal = new Vector4();
+    const contact = vector();
+    const normal = vector();
     const last = new Float32Array(count * 4);
     const sums = new Float32Array(count * 4);
     const degrees = new Uint8Array(count);
     const multipliers = new Float32Array(initial.length + count * 3);
-    const gradients = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
-    const ab = new Vector3();
-    const ac = new Vector3();
-    const ad = new Vector3();
-    const a = new Vector3();
+    const gradients = new Float64Array(12);
+    const edges = new Float64Array(9);
     let constraints = initial;
     const iterations = Math.min(physics.iterations, 4);
 
     function contribute(index: number, constraint: Constraint): void {
-        const [ia, ib, ic, id] = constraint.nodes;
-        a.fromBufferAttribute(position, ia);
-        ab.fromBufferAttribute(position, ib).sub(a);
-        const [ga, gb, gc, gd] = gradients;
+        const { nodes } = constraint;
+        const p = position.array;
+        for (let i = 1; i < nodes.length; i++)
+            for (let j = 0; j < 3; j++) edges[(i - 1) * 3 + j] = p[nodes[i] * 4 + j] - p[nodes[0] * 4 + j];
         let error: number;
-        if (constraint.nodes.length === 4) {
-            ac.fromBufferAttribute(position, ic).sub(a);
-            ad.fromBufferAttribute(position, id).sub(a);
-            gb.crossVectors(ac, ad);
-            gc.crossVectors(ad, ab);
-            gd.crossVectors(ab, ac);
-            ga.copy(gb).add(gc).add(gd).negate();
-            error = ab.dot(gb) - constraint.rest;
+        if (nodes.length === 4) {
+            // Volume gradients of the tetrahedron, using the cyclic cross products.
+            for (let lane = 0; lane < 3; lane++) {
+                const b = ((lane + 1) % 3) * 3,
+                    c = ((lane + 2) % 3) * 3;
+                for (let j = 0; j < 3; j++) {
+                    const x = (j + 1) % 3,
+                        y = (j + 2) % 3;
+                    gradients[(lane + 1) * 3 + j] = edges[b + x] * edges[c + y] - edges[b + y] * edges[c + x];
+                }
+            }
+            for (let j = 0; j < 3; j++) gradients[j] = -gradients[j + 3] - gradients[j + 6] - gradients[j + 9];
+            error = edges[0] * gradients[3] + edges[1] * gradients[4] + edges[2] * gradients[5] - constraint.rest;
         } else {
-            const distance = ab.length();
-            gb.copy(ab).divideScalar(Math.max(distance, 0.000001));
-            ga.copy(gb).negate();
-            gc.set(0, 0, 0);
-            gd.set(0, 0, 0);
+            const distance = Math.sqrt(edges[0] ** 2 + edges[1] ** 2 + edges[2] ** 2);
+            for (let j = 0; j < 3; j++) {
+                gradients[j + 3] = edges[j] / Math.max(distance, 0.000001);
+                gradients[j] = -gradients[j + 3];
+            }
             error = distance - constraint.rest;
         }
         const alpha = constraint.compliance / (step * step);
-        const denominator = ga.lengthSq() + gb.lengthSq() + gc.lengthSq() + gd.lengthSq() + alpha;
+        let denominator = alpha;
+        for (let i = 0; i < nodes.length * 3; i++) denominator += gradients[i] ** 2;
         const lambda = multipliers[index];
         const delta = (-error - alpha * lambda) / Math.max(denominator, 0.000001);
         multipliers[index] = lambda + delta;
         for (let lane = 0; lane < constraint.nodes.length; lane++) {
             const offset = constraint.nodes[lane] * 4;
-            const gradient = gradients[lane];
-            sums[offset] += gradient.x * delta;
-            sums[offset + 1] += gradient.y * delta;
-            sums[offset + 2] += gradient.z * delta;
+            for (let j = 0; j < 3; j++) sums[offset + j] += gradients[3 * lane + j] * delta;
         }
     }
 
@@ -81,7 +102,7 @@ export function createCpuSolver(
                 for (const node of constraint.nodes) degrees[node]++;
             }
         },
-        advance(_compute?: ThreeCompute) {
+        advance() {
             const p = position.array;
             const g = goal.array;
             const v = velocity.array;

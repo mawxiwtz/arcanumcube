@@ -7,10 +7,11 @@
 古びた黒い金属を基調に、金色の装飾溝と6色のルーン文字を表示します。ボディ色とルーンの配色は `artifactTheme()` の設定 `skin.bodyColor` と `skin.stickerColors` で指定できます。ボディ色の既定は黒です。Glow プラグインを併用するとルーンの輪郭に沿って光ります。
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { artifactTheme } from '@arcanumcube/theme-artifact';
 
-const cube = new ArcanumCube({ container, theme: artifactTheme() });
+const cube = new ArcanumCube({ renderer: threeRenderer(), container, theme: artifactTheme() });
 ```
 
 | オプション                                                    | 既定値                      | 用途                                       |
@@ -45,4 +46,18 @@ const theme = artifactTheme({
         sticker: { envMapUrl, metalness: 0.72, roughness: 1 },
     },
 });
+```
+
+## ネイティブ WebGPU
+
+Three.js を使わない場合は、以下のサブパスから読み込みます。金属のテクスチャと凹凸、金の装飾、6 種類のルーンを描画します。画像のデコードには `createImageBitmap` と `OffscreenCanvas` を使います。
+
+```ts
+import { ArcanumCube } from '@arcanumcube/arcanumcube';
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
+import { artifactTheme } from '@arcanumcube/theme-artifact/webgpu';
+
+const canvas = document.querySelector<HTMLCanvasElement>('#cube')!;
+const cube = new ArcanumCube({ renderer: webgpuRenderer({ canvas }), theme: artifactTheme() });
+await cube.init();
 ```

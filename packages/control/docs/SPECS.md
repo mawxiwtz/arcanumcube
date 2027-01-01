@@ -4,10 +4,10 @@
 
 ## Connecting a view
 
-After `cube.init()`, use `new CubeControls(cube, options?)` with the built-in WebGL or WebGPU renderer. In an external Three.js scene, supply the canvas, the rendering camera and an array or function returning the current cubes. Keep calling `cube.update(timeMs, camera)` in your render loop.
+After `cube.init()`, use `new CubeControls(cube, options?)` with the built-in WebGL or WebGPU renderer. In an external Three.js scene, supply the canvas, the rendering camera and an array or function returning the current cubes. Keep calling `cube.update(timeMs)` in your render loop.
 
 ```ts
-import { CubeControls } from '@arcanumcube/control';
+import { CubeControls } from '@arcanumcube/control/three';
 
 const controls = new CubeControls({ canvas, camera, cubes: () => [cubeA, cubeB] });
 ```

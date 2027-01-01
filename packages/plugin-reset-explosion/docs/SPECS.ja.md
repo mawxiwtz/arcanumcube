@@ -4,7 +4,7 @@
 
 ## 使い方
 
-`new ArcanumCube({ plugins: [resetExplosion()] })` で指定します。`resetExplosion` は `@arcanumcube/plugin-reset-explosion` から読み込みます。
+`new ArcanumCube({ renderer, plugins: [resetExplosion()] })` で指定します。`resetExplosion` は `@arcanumcube/plugin-reset-explosion` から読み込みます。
 
 - `durationMs` は合計時間です。省略時は2,000msを使用し、0なら即時リセットします。
 - `distance` はピースごとに選ぶ追加距離の範囲です。既定は `[4, 5]` です。

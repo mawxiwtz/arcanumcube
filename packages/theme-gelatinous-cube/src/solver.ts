@@ -2,7 +2,7 @@ import type { Node } from 'three/webgpu';
 import { Vector4 } from 'three';
 import { StorageBufferAttribute } from 'three/webgpu';
 import { Fn, Loop, exp, float, instanceIndex, mat4, max, storage, uint, uniform, vec4, wgslFn } from 'three/tsl';
-import type { ThreeCompute } from '@arcanumcube/arcanumcube/view';
+import type { ThreeCompute } from '@arcanumcube/arcanumcube/three';
 import type { Constraint } from './lattice.js';
 import type { GelInteraction, GelPhysics } from './options.js';
 

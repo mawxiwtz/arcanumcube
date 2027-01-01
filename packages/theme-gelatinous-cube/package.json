@@ -1,6 +1,6 @@
 {
   "name": "@arcanumcube/theme-gelatinous-cube",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "WebGPU soft-body Gelatinous Cube theme for Arcanum Cube",
   "type": "module",
   "license": "MIT",
@@ -30,13 +30,22 @@
       "import": "./dist/esm/index.js"
     },
     "./cdn/esm": "./dist/esm/index.min.js",
-    "./esm": "./dist/esm/index.min.js"
+    "./esm": "./dist/esm/index.min.js",
+    "./webgpu": {
+      "types": "./dist/types/webgpu.d.ts",
+      "import": "./dist/esm/webgpu.js"
+    }
   },
   "peerDependencies": {
-    "@arcanumcube/arcanumcube": "^0.2.0",
+    "@arcanumcube/arcanumcube": "^0.3.0",
     "three": "*"
   },
   "dependencies": {
-    "@arcanumcube/core": "^0.2.0"
+    "@arcanumcube/core": "^0.3.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
   }
 }

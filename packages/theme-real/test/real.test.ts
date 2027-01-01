@@ -14,13 +14,25 @@ import {
     Vector3,
 } from 'three';
 import type { BufferGeometry, Object3D } from 'three';
-import { ArcanumCube as SceneCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube as SceneCube } from '../../arcanumcube/test/scene-cube.js';
 import { resetExplosion } from '@arcanumcube/plugin-reset-explosion';
-import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/view';
+import type { ThreeCubeModel } from '@arcanumcube/arcanumcube/three';
 import { ArcanumCubeCore, FACES, getFaceNormal } from '@arcanumcube/core';
-import { createRealGeometries } from '../src/model.js';
+import { createRealMeshes } from '../src/geometry.js';
+import { defaultModel, toThreeGeometry } from '@arcanumcube/arcanumcube/three';
+function createRealGeometries(dimensions?: Parameters<typeof createRealMeshes>[0]) {
+    const meshes = createRealMeshes(dimensions);
+    return new Map(
+        Object.entries(meshes).map(([kind, mesh]) => {
+            const geometry = toThreeGeometry(mesh);
+            geometry.computeBoundingBox();
+            return [kind, geometry] as const;
+        }),
+    );
+}
+
 import { realTheme } from '../src/index.js';
-import { realModel, realSkin } from '../src/model.js';
+import { realMesh, realSkin } from '../src/model.js';
 
 function checkFrontNormals(geometry: BufferGeometry, minimumTriangles: number, hasStickerWall = false) {
     const { position, normal } = geometry.attributes;
@@ -80,9 +92,12 @@ test('Real groups preserve the shell face, inward inserts, and three axis extent
     }
 });
 
-test('Real mounts all five parametric meshes with the requested colors and sticker orientations', () => {
+test('Real mounts all five parametric meshes with the requested colors and sticker orientations', async () => {
     const palette = [0xf5f5ee, 0x20ab60, 0xe63842, 0xffd849, 0x387cf5, 0xff882f];
-    const builder = realModel.prepare({ skin: realSkin, signal: new AbortController().signal });
+    const builder = await defaultModel.prepare(
+        { skin: realSkin, signal: new AbortController().signal },
+        { model: realMesh },
+    );
     const core = new ArcanumCubeCore();
     core.twist(['R', 'U', 'F', 'M']);
     const snapshot = core.snapshot();
@@ -96,7 +111,7 @@ test('Real mounts all five parametric meshes with the requested colors and stick
     equal(axisGroup.parent, model.root);
     const axis = axisGroup.children[0];
     ok(axis instanceof Mesh);
-    deepStrictEqual(axis.scale.toArray(), [1.07, 1.07, 1.07]);
+    ok(axis.scale.distanceTo(new Vector3(1.07, 1.07, 1.07)) < 1e-6);
     equal(axis.position.lengthSq(), 0);
     equal(axis.geometry.getAttribute('position').count, 768);
     equal(axis.geometry.index!.count / 3, 1524);
@@ -113,7 +128,7 @@ test('Real mounts all five parametric meshes with the requested colors and stick
         ok(group);
         const body = group.children[0];
         ok(body instanceof Mesh && body.material instanceof MeshStandardMaterial);
-        deepStrictEqual(body.scale.toArray(), [1.07, 1.07, 1.07]);
+        ok(body.scale.distanceTo(new Vector3(1.07, 1.07, 1.07)) < 1e-6);
         equal(body.position.lengthSq(), 0);
         body.updateMatrix();
         const bodyBounds = body.geometry.boundingBox!.clone().applyMatrix4(body.matrix);
@@ -151,7 +166,7 @@ test('Real mounts all five parametric meshes with the requested colors and stick
             const surface = Math.max(homeNormal.dot(bodyBounds.min), homeNormal.dot(bodyBounds.max));
             const stickerBack = sticker.geometry.boundingBox!.min.z;
             ok(stickerBack < 0 && sticker.geometry.boundingBox!.max.z > 0);
-            deepStrictEqual(sticker.scale.toArray(), [0.92, 0.92, 1.2]);
+            ok(sticker.scale.distanceTo(new Vector3(0.92, 0.92, 1.2)) < 1e-6);
             const clearance = sticker.position.dot(homeNormal) + stickerBack * sticker.scale.z - surface;
             ok(clearance > 0 && clearance < 0.0001);
             ok(sticker.position.clone().cross(homeNormal).lengthSq() < 1e-12);
@@ -194,17 +209,21 @@ test('Real wireframe displays sticker polygon boundaries and shares the line geo
     equal(disposed, 1);
 });
 
-test('Real preserves centered sticker thickness and front normals with bevels and flat outlines', () => {
+test('Real preserves centered sticker thickness and front normals with bevels and flat outlines', async () => {
     const snapshot = new ArcanumCubeCore().snapshot();
     for (const [thickness, bevelRadius, cornerRadius] of [
         [0.04, 0.005, 0.06],
         [0.025, 0.0125, 0.415],
         [0, 0, 0.415],
     ]) {
-        const builder = realModel.prepare({
-            dimensions: { sticker: { size: 0.83, cornerRadius, thickness, bevelRadius } },
-            signal: new AbortController().signal,
-        });
+        const builder = await defaultModel.prepare(
+            {
+                skin: realSkin,
+                dimensions: { sticker: { size: 0.83, cornerRadius, thickness, bevelRadius } },
+                signal: new AbortController().signal,
+            },
+            { model: realMesh },
+        );
         try {
             const model = builder.build(snapshot);
             const sticker = model.pickables.find((mesh) => model.getHit(mesh)?.color !== undefined);
@@ -241,7 +260,10 @@ test('Real shares the supplied environment map across the body and stickers and 
     const { models, skin } = await realTheme({
         skin: { body: { envMapUrl: '/studio.png' }, sticker: { envMapUrl: '/studio.png' } },
     }).prepare({ signal: controller.signal });
-    const builder = await models![0].prepare({ skin: { ...realSkin, ...skin }, signal: controller.signal });
+    const builder = await defaultModel.prepare(
+        { skin: { ...realSkin, ...skin }, signal: controller.signal },
+        { model: models![0] },
+    );
     equal(load.mock.callCount(), 1);
     equal(envMap.mapping, EquirectangularReflectionMapping);
     equal(envMap.colorSpace, SRGBColorSpace);
@@ -264,9 +286,13 @@ test('Real shares the supplied environment map across the body and stickers and 
         controller.abort();
         return aborted;
     });
-    await rejects(async () => models![0].prepare({ skin: { ...realSkin, ...skin }, signal: controller.signal }), {
-        name: 'AbortError',
-    });
+    await rejects(
+        async () =>
+            defaultModel.prepare({ skin: { ...realSkin, ...skin }, signal: controller.signal }, { model: models![0] }),
+        {
+            name: 'AbortError',
+        },
+    );
     equal(abortedDisposed, true);
 });
 

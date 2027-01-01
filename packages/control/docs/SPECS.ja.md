@@ -4,10 +4,10 @@
 
 ## 接続
 
-組み込み WebGL / WebGPU では `cube.init()` の完了後に `new CubeControls(cube, options?)` を呼びます。外部の Three.js シーンでは Canvas、描画用カメラ、キューブの配列または配列を返す関数を指定します。描画ループで `cube.update(timeMs, camera)` を呼び続けてください。
+組み込み WebGL / WebGPU では `cube.init()` の完了後に `new CubeControls(cube, options?)` を呼びます。外部の Three.js シーンでは Canvas、描画用カメラ、キューブの配列または配列を返す関数を指定します。描画ループで `cube.update(timeMs)` を呼び続けてください。
 
 ```ts
-import { CubeControls } from '@arcanumcube/control';
+import { CubeControls } from '@arcanumcube/control/three';
 
 const controls = new CubeControls({ canvas, camera, cubes: () => [cubeA, cubeB] });
 ```

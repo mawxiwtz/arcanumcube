@@ -1,8 +1,10 @@
+import type { WebGPUModelBuilder } from '@arcanumcube/arcanumcube/webgpu';
+import { earthTheme as nativeEarth } from '../src/webgpu.js';
 import { inspectModel } from '../../arcanumcube/test/inspect-model.js';
 import { deepEqual, equal, ok, throws } from 'node:assert/strict';
 import { test } from 'node:test';
 import { Mesh, Raycaster, Vector3, Quaternion } from 'three';
-import { ArcanumCube } from '@arcanumcube/arcanumcube/three';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { resetExplosion } from '@arcanumcube/plugin-reset-explosion';
 import { ArcanumCubeCore, type Twist } from '@arcanumcube/core';
 import { earthTheme, type EarthThemeOptions } from '../src/index.js';
@@ -30,7 +32,18 @@ test('Earth picks only the original 54 flat surfaces and respects size and spaci
     equal(camels.length, 2);
     equal(new Set(camels.map((camel) => camel.parent)).size, 2);
     for (const camel of camels) ok(/^Earth (2[7-9]|3[0-5])$/.test(camel.parent!.name));
-    for (const name of ['Whale', 'Sailboat', 'Macaw', 'Eagle', 'Gull', 'Magma', 'Plume', 'Snowfall'])
+    for (const name of [
+        'Whale',
+        'Sailboat',
+        'Macaw',
+        'Eagle',
+        'Airplane',
+        'Propeller',
+        'Gull',
+        'Magma',
+        'Plume',
+        'Snowfall',
+    ])
         ok(cube.object.getObjectByName(name), name);
 });
 
@@ -214,4 +227,44 @@ test('one red dragon hovers, inhales and breathes down for two seconds before re
     for (let i = start - 10; i <= start + 26; i++) deepEqual(frames[i].position, frames[start].position);
     ok(frames[start + 31].position.distanceTo(frames[start].position) > 0.05);
     equal(frames[start + 31].pitch, 0);
+});
+
+test('native Earth tracks the same scenery, visibility, waves and tile crossings as Three', async (t) => {
+    const cube = await scene();
+    t.after(() => cube.dispose());
+    const context = { signal: new AbortController().signal };
+    const layer = await nativeEarth({ quality: 'low' }).prepare(context);
+    const builder = (await layer.models![0].prepare(context)) as WebGPUModelBuilder;
+    t.after(() => builder.dispose());
+    const snapshot = cube.getSnapshot();
+    const parts = builder.build(snapshot);
+    equal(parts.filter((p) => !p.hiddenFromPicking).length, 54);
+    equal(parts.filter((p) => p.pickOnly).length, 54);
+    const drawn = parts.filter((p) => !p.pickOnly);
+    const model = inspectModel(cube);
+    const meshes: Mesh[] = [];
+    model.root.traverse((object) => {
+        if (object instanceof Mesh && !model.pickables.includes(object)) meshes.push(object);
+    });
+    equal(drawn.length, meshes.length);
+    const initial = drawn.map((p) => p.pieceId);
+    for (let i = 0; i <= 20; i++) {
+        const timeMs = i * 100;
+        cube.update(timeMs);
+        builder.update!(snapshot, { timeMs, effects: new Map() });
+    }
+    ok(drawn.some((p, i) => p.pieceId !== initial[i]));
+    model.root.updateMatrixWorld(true);
+    for (const [i, part] of drawn.entries()) {
+        const mesh = meshes[i];
+        const group = model.groups.get(part.pieceId)!;
+        const matrix = group.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+        ok(
+            matrix.elements.every((n, j) => Math.abs(n - part.localMatrix[j]) < 1e-5),
+            mesh.name,
+        );
+        equal(part.visible, mesh.visible, mesh.name);
+        deepEqual(part.mesh.positions, mesh.geometry.attributes.position.array, mesh.name);
+        deepEqual(part.vertexColors, mesh.geometry.attributes.color.array, mesh.name);
+    }
 });

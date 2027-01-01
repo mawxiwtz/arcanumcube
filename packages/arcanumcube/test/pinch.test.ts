@@ -2,7 +2,7 @@ import { equal, ok } from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera } from 'three';
 import { createCubeControls } from '../demo/cube-controls.js';
-import { ArcanumCube } from '../src/three.js';
+import { ArcanumCube } from '../../arcanumcube/test/scene-cube.js';
 import { createPointerCanvas } from './pointer-canvas.js';
 
 test('a second finger cancels a face drag, rebases pinch and keeps orbit after release', async () => {

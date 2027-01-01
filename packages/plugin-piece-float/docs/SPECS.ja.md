@@ -12,7 +12,7 @@
 
 不正な設定には `RangeError` を返します。
 
-ESM を提供し、表示ホスト ^0.2.0 をピア依存に宣言します。実行時の import はありません。ブラウザー用 ESM は `esm/index.min.js`、スクリプトタグ用 UMD は `index.umd.min.js` です。UMD では `ARCANUMCUBE.floatPieces` を公開します。
+ESM を提供し、表示ホスト ^0.3.0 をピア依存に宣言します。実行時の import はありません。ブラウザー用 ESM は `esm/index.min.js`、スクリプトタグ用 UMD は `index.umd.min.js` です。UMD では `ARCANUMCUBE.floatPieces` を公開します。
 
 ## 使い方
 

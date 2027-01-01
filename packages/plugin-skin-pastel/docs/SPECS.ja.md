@@ -8,7 +8,7 @@
 | ----- | --------- | --------- | --------- | --------- | --------- | --------- |
 | RGB   | `#FFF5E2` | `#8CE8BB` | `#FD9B9D` | `#FFDF94` | `#83C7FF` | `#FFB986` |
 
-マテリアルはレンダラーが生成します。ESM を提供し、表示ホスト ^0.2.0 をピア依存に宣言します。実行時の import はありません。ブラウザー用 ESM は `esm/index.min.js`、スクリプトタグ用 UMD は `index.umd.min.js` です。UMD では `ARCANUMCUBE.pastelSkin` を公開します。
+マテリアルはレンダラーが生成します。ESM を提供し、表示ホスト ^0.3.0 をピア依存に宣言します。実行時の import はありません。ブラウザー用 ESM は `esm/index.min.js`、スクリプトタグ用 UMD は `index.umd.min.js` です。UMD では `ARCANUMCUBE.pastelSkin` を公開します。
 
 ## 使い方
 

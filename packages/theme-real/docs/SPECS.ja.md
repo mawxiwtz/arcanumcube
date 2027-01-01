@@ -9,10 +9,11 @@
 Real は共通の形状生成関数で各ピースの外殻と内向きの突起を1つのメッシュに結合します。中心軸も直交する3本の回転体を結合して作ります。
 
 ```ts
+import { webgpuRenderer } from '@arcanumcube/arcanumcube/webgpu';
 import { ArcanumCube } from '@arcanumcube/arcanumcube';
 import { realTheme } from '@arcanumcube/theme-real';
 
-const cube = new ArcanumCube({ container, theme: realTheme() });
+const cube = new ArcanumCube({ renderer: webgpuRenderer(), container, theme: realTheme() });
 await cube.init();
 ```
 

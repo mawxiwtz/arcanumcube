@@ -9,9 +9,11 @@
 Gold gives the cube a warm metallic body and keeps the active sticker palette. Pass an sRGB equirectangular environment image for reflections. The Arcanum Cube demo offers a **Gold** checkbox and uses its existing café panorama.
 
 ```ts
+import { threeRenderer } from '@arcanumcube/arcanumcube/three';
 import { goldSkin } from '@arcanumcube/plugin-skin-gold';
 
 const cube = new ArcanumCube({
+    renderer: threeRenderer(),
     container,
     plugins: [goldSkin({ skin: { body: { envMapUrl: '/textures/studio.png' } } })],
 });

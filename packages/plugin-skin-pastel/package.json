@@ -1,6 +1,6 @@
 {
   "name": "@arcanumcube/plugin-skin-pastel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Pastel skin plugin for Arcanum Cube",
   "type": "module",
   "license": "MIT",
@@ -33,6 +33,6 @@
     "./esm": "./dist/esm/index.min.js"
   },
   "peerDependencies": {
-    "@arcanumcube/arcanumcube": "^0.2.0"
+    "@arcanumcube/arcanumcube": "^0.3.0"
   }
 }
